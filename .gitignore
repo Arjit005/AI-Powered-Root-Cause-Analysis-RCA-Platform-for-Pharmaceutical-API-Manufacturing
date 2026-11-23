@@ -1,0 +1,39 @@
+# Environment Variables & Secrets
+.env
+.env.*
+!.env.example
+*.env
+
+# Python & Caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.deepeval/
+*.log
+venv/
+.venv/
+env/
+
+# SQLite & Databases
+*.sqlite3
+*.db
+demo.sqlite3
+
+# Node & Frontend
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+.npm
+.eslintcache
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local Uploads / Scratch
+uploads/
+scratch/

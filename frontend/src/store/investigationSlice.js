@@ -1,0 +1,131 @@
+import { createSlice } from '@reduxjs/toolkit';
+
+const initialState = {
+  investigationList: [],
+  activeInvestigation: null,
+  sourceDocuments: [],
+  currentDocumentPages: [],
+  activePageNumber: 1,
+  selectedEvidenceId: null,
+  currentRun: null,
+  isAnalyzing: false,
+  llmStatus: null,
+  viewMode: 'workspace', // 'dashboard' or 'workspace'
+  activeTab: 'details', // 'details', '5whys', 'fishbone', 'hypotheses', 'capa'
+  isReviewModalOpen: false,
+  notification: null
+};
+
+export const investigationSlice = createSlice({
+  name: 'investigation',
+  initialState,
+  reducers: {
+    setInvestigationList: (state, action) => {
+      state.investigationList = action.payload;
+    },
+    setActiveInvestigation: (state, action) => {
+      state.activeInvestigation = action.payload;
+    },
+    updateInvestigationField: (state, action) => {
+      const { fieldPath, value } = action.payload;
+      if (!state.activeInvestigation || !state.activeInvestigation.current_data) return;
+      
+      const parts = fieldPath.split('.');
+      let target = state.activeInvestigation.current_data;
+      for (let i = 0; i < parts.length - 1; i++) {
+        if (!target[parts[i]]) target[parts[i]] = {};
+        target = target[parts[i]];
+      }
+      target[parts[parts.length - 1]] = value;
+
+      // Update provenance
+      if (!state.activeInvestigation.current_data.field_provenances) {
+        state.activeInvestigation.current_data.field_provenances = {};
+      }
+      const existing = state.activeInvestigation.current_data.field_provenances[fieldPath] || {};
+      state.activeInvestigation.current_data.field_provenances[fieldPath] = {
+        ...existing,
+        field_path: fieldPath,
+        current_user_value: value,
+        is_user_modified: true,
+        provenance: 'USER_EDITED',
+        last_modified_at: new Date().toISOString()
+      };
+    },
+    setSourceDocuments: (state, action) => {
+      state.sourceDocuments = action.payload;
+    },
+    setCurrentDocumentPages: (state, action) => {
+      state.currentDocumentPages = action.payload;
+    },
+    setActivePageNumber: (state, action) => {
+      state.activePageNumber = action.payload;
+    },
+    setSelectedEvidenceId: (state, action) => {
+      state.selectedEvidenceId = action.payload;
+    },
+    setCurrentRun: (state, action) => {
+      state.currentRun = action.payload;
+      if (action.payload && (action.payload.status === 'PROCESSING' || action.payload.status === 'QUEUED')) {
+        state.isAnalyzing = true;
+      } else {
+        state.isAnalyzing = false;
+      }
+    },
+    setLLMStatus: (state, action) => {
+      state.llmStatus = action.payload;
+    },
+    setViewMode: (state, action) => {
+      state.viewMode = action.payload;
+    },
+    setActiveTab: (state, action) => {
+      state.activeTab = action.payload;
+    },
+    setReviewModalOpen: (state, action) => {
+      state.isReviewModalOpen = action.payload;
+    },
+    setHypothesisReviewStatus: (state, action) => {
+      const { hypothesisId, status } = action.payload;
+      if (!state.activeInvestigation?.current_data?.root_cause_hypotheses) return;
+      const hyp = state.activeInvestigation.current_data.root_cause_hypotheses.find(h => h.hypothesis_id === hypothesisId);
+      if (hyp) {
+        hyp.human_review_status = status;
+      }
+    },
+    setCAPAReviewStatus: (state, action) => {
+      const { capaId, status } = action.payload;
+      if (!state.activeInvestigation?.current_data?.capa_recommendations) return;
+      const capa = state.activeInvestigation.current_data.capa_recommendations.find(c => c.capa_id === capaId);
+      if (capa) {
+        capa.review_status = status;
+      }
+    },
+    setNotification: (state, action) => {
+      state.notification = action.payload;
+    },
+    clearNotification: (state) => {
+      state.notification = null;
+    }
+  }
+});
+
+export const {
+  setInvestigationList,
+  setActiveInvestigation,
+  updateInvestigationField,
+  setSourceDocuments,
+  setCurrentDocumentPages,
+  setActivePageNumber,
+  setSelectedEvidenceId,
+  setCurrentRun,
+  setLLMStatus,
+  setViewMode,
+  setActiveTab,
+  setReviewModalOpen,
+  setHypothesisReviewStatus,
+  setCAPAReviewStatus,
+  setNotification,
+  clearNotification
+} = investigationSlice.actions;
+
+export default investigationSlice.reducer;
