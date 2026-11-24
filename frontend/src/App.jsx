@@ -21,6 +21,8 @@ export default function App() {
   const { viewMode, activeInvestigation } = useSelector((state) => state.investigation);
 
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState(null);
   const [newTitle, setNewTitle] = useState('Out-of-Specification Impurity Investigation');
   const [newBatch, setNewBatch] = useState('API-X-014');
   const [newApiName, setNewApiName] = useState('Fictional API-X');
@@ -65,6 +67,9 @@ export default function App() {
 
   const handleCreateInvestigation = async (e) => {
     e.preventDefault();
+    if (isCreating) return;
+    setIsCreating(true);
+    setCreateError(null);
     try {
       const formData = new FormData();
       formData.append('title', newTitle);
@@ -72,14 +77,17 @@ export default function App() {
       formData.append('api_name', newApiName);
 
       const res = await api.post('/investigations', formData);
-      setIsNewModalOpen(false);
-      await refreshData();
-
-      const invRes = await api.get(`/investigations/${res.data.id}`);
-      dispatch(setActiveInvestigation(invRes.data.investigation));
+      dispatch(setActiveInvestigation(res.data));
+      dispatch(setSourceDocuments([]));
+      dispatch(setCurrentDocumentPages([]));
       dispatch(setViewMode('workspace'));
+      setIsNewModalOpen(false);
+      refreshData();
     } catch (err) {
       console.error('Failed to create investigation:', err);
+      setCreateError(err.response?.data?.detail || err.message || 'Failed to create investigation.');
+    } finally {
+      setIsCreating(false);
     }
   };
 
@@ -188,19 +196,27 @@ Operator handover sheet notes nitrogen purge header line valve NV-04 was left in
                 />
               </div>
 
+              {createError && (
+                <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs">
+                  {createError}
+                </div>
+              )}
+
               <div className="pt-3 flex justify-end space-x-2">
                 <button
                   type="button"
+                  disabled={isCreating}
                   onClick={() => setIsNewModalOpen(false)}
-                  className="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 font-semibold"
+                  className="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 font-semibold disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-lg font-bold"
+                  disabled={isCreating}
+                  className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white rounded-lg font-bold disabled:opacity-60"
                 >
-                  Create Investigation
+                  {isCreating ? 'Creating...' : 'Create Investigation'}
                 </button>
               </div>
             </form>
