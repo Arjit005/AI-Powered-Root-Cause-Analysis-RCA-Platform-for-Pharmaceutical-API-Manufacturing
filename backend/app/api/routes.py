@@ -215,6 +215,7 @@ def get_document_pages(inv_id: str, doc_id: str, db: Session = Depends(get_db)):
 async def upload_document(
     inv_id: str,
     file: Optional[UploadFile] = File(None),
+    files: Optional[List[UploadFile]] = File(None),
     raw_text: Optional[str] = Form(None),
     source_type: str = Form("pdf"),  # pdf, text, email
     db: Session = Depends(get_db)
@@ -223,73 +224,141 @@ async def upload_document(
     if not inv:
         raise HTTPException(status_code=404, detail="Investigation not found")
 
-    doc_id = str(uuid.uuid4())
-    filename = "Pasted_Incident_Text.txt" if not file else file.filename
-    pages_data = []
-    doc_hash = ""
-    is_scanned = False
+    incoming_files: List[UploadFile] = []
+    if files:
+        incoming_files.extend(files)
+    if file and file not in incoming_files:
+        incoming_files.append(file)
 
-    if file:
-        content_bytes = await file.read()
-        if len(content_bytes) > 25 * 1024 * 1024:
-            raise HTTPException(status_code=400, detail="File size exceeds maximum 25MB limit")
-        
-        if file.filename.lower().endswith(".pdf"):
-            pages_data, doc_hash, is_scanned = DocumentProcessorService.extract_from_pdf(content_bytes, file.filename)
-            source_type = "pdf"
-        else:
-            text_str = content_bytes.decode("utf-8", errors="replace")
-            pages_data, doc_hash = DocumentProcessorService.extract_from_raw_text(text_str, source_type)
+    created_docs = []
+
+    if incoming_files:
+        for f in incoming_files:
+            content_bytes = await f.read()
+            if len(content_bytes) > 25 * 1024 * 1024:
+                raise HTTPException(status_code=400, detail=f"File '{f.filename}' exceeds maximum 25MB limit")
+            
+            f_source_type = "pdf" if f.filename.lower().endswith(".pdf") else "text"
+            if f.filename.lower().endswith(".pdf"):
+                f_pages, f_hash, f_scanned = DocumentProcessorService.extract_from_pdf(content_bytes, f.filename)
+            else:
+                text_str = content_bytes.decode("utf-8", errors="replace")
+                f_pages, f_hash = DocumentProcessorService.extract_from_raw_text(text_str, f_source_type)
+                f_scanned = False
+
+            f_doc_id = str(uuid.uuid4())
+            source_doc = SourceDocument(
+                id=f_doc_id,
+                investigation_id=inv_id,
+                filename=f.filename,
+                file_type=f_source_type,
+                file_size_bytes=sum(p.char_count for p in f_pages),
+                content_hash=f_hash,
+                total_pages=len(f_pages),
+                is_scanned_ocr=f_scanned,
+                raw_content=None
+            )
+            db.add(source_doc)
+
+            for p in f_pages:
+                page_record = DocumentPage(
+                    id=str(uuid.uuid4()),
+                    document_id=f_doc_id,
+                    page_number=p.page_number,
+                    extracted_text=p.text,
+                    is_ocr=p.is_ocr,
+                    char_count=p.char_count
+                )
+                db.add(page_record)
+
+            created_docs.append({
+                "doc_id": f_doc_id,
+                "filename": f.filename,
+                "pages": f_pages,
+                "is_scanned": f_scanned
+            })
     elif raw_text:
         pages_data, doc_hash = DocumentProcessorService.extract_from_raw_text(raw_text, source_type)
         filename = f"Pasted_{source_type.capitalize()}_Content.txt"
+        doc_id = str(uuid.uuid4())
+        source_doc = SourceDocument(
+            id=doc_id,
+            investigation_id=inv_id,
+            filename=filename,
+            file_type=source_type,
+            file_size_bytes=sum(p.char_count for p in pages_data),
+            content_hash=doc_hash,
+            total_pages=len(pages_data),
+            is_scanned_ocr=False,
+            raw_content=raw_text
+        )
+        db.add(source_doc)
+
+        for p in pages_data:
+            page_record = DocumentPage(
+                id=str(uuid.uuid4()),
+                document_id=doc_id,
+                page_number=p.page_number,
+                extracted_text=p.text,
+                is_ocr=p.is_ocr,
+                char_count=p.char_count
+            )
+            db.add(page_record)
+
+        created_docs.append({
+            "doc_id": doc_id,
+            "filename": filename,
+            "pages": pages_data,
+            "is_scanned": False
+        })
     else:
         raise HTTPException(status_code=400, detail="Either a file upload or raw text must be provided")
 
-    source_doc = SourceDocument(
-        id=doc_id,
-        investigation_id=inv_id,
-        filename=filename,
-        file_type=source_type,
-        file_size_bytes=sum(p.char_count for p in pages_data),
-        content_hash=doc_hash,
-        total_pages=len(pages_data),
-        is_scanned_ocr=is_scanned,
-        raw_content=raw_text if raw_text else None
-    )
-    db.add(source_doc)
-
-    for p in pages_data:
-        page_record = DocumentPage(
-            id=str(uuid.uuid4()),
-            document_id=doc_id,
-            page_number=p.page_number,
-            extracted_text=p.text,
-            is_ocr=p.is_ocr,
-            char_count=p.char_count
-        )
-        db.add(page_record)
-
     db.commit()
 
+    # Query all attached documents for this investigation
+    all_docs = db.query(SourceDocument).filter(SourceDocument.investigation_id == inv_id).order_by(SourceDocument.uploaded_at.asc()).all()
+    all_docs_payload = []
+    for d in all_docs:
+        d_pages = db.query(DocumentPage).filter(DocumentPage.document_id == d.id).order_by(DocumentPage.page_number.asc()).all()
+        all_docs_payload.append({
+            "id": d.id,
+            "filename": d.filename,
+            "file_type": d.file_type,
+            "total_pages": d.total_pages,
+            "is_scanned_ocr": d.is_scanned_ocr,
+            "uploaded_at": d.uploaded_at.isoformat() if d.uploaded_at else None,
+            "pages": [
+                {
+                    "page_number": p.page_number,
+                    "text": p.extracted_text,
+                    "char_count": p.char_count,
+                    "is_ocr": p.is_ocr
+                } for p in d_pages
+            ]
+        })
+
+    latest = created_docs[-1]
     return {
-        "document_id": doc_id,
-        "filename": filename,
-        "total_pages": len(pages_data),
-        "is_scanned": is_scanned,
+        "document_id": latest["doc_id"],
+        "filename": latest["filename"],
+        "total_pages": len(latest["pages"]),
+        "is_scanned": latest["is_scanned"],
         "pages": [
             {
                 "page_number": p.page_number,
                 "text": p.text,
                 "char_count": p.char_count,
                 "is_ocr": p.is_ocr
-            } for p in pages_data
-        ]
+            } for p in latest["pages"]
+        ],
+        "documents": all_docs_payload,
+        "total_documents": len(all_docs)
     }
 
 # --- Asynchronous Analysis Execution with BackgroundTasks & DB Persistence ---
 
-def run_rca_workflow_async(run_id: str, inv_id: str, doc_id: str):
+def run_rca_workflow_async(run_id: str, inv_id: str, doc_id: Optional[str] = None):
     """Executes the LangGraph pipeline in the background and updates DB stage/status."""
     from backend.app.database.session import SessionLocal
     db = SessionLocal()
@@ -303,11 +372,43 @@ def run_rca_workflow_async(run_id: str, inv_id: str, doc_id: str):
         run_record.progress_percentage = 10
         db.commit()
 
-        # Fetch pages
-        pages = db.query(DocumentPage).filter(DocumentPage.document_id == doc_id).order_by(DocumentPage.page_number.asc()).all()
-        pages_list = [{"page_number": p.page_number, "text": p.extracted_text} for p in pages]
-        doc = db.query(SourceDocument).filter(SourceDocument.id == doc_id).first()
-        filename = doc.filename if doc else "Investigation_Document.pdf"
+        # Fetch ALL source documents for this investigation
+        all_docs = db.query(SourceDocument).filter(SourceDocument.investigation_id == inv_id).order_by(SourceDocument.uploaded_at.asc()).all()
+        
+        pages_list = []
+        doc_names = []
+        primary_doc_id = doc_id or (all_docs[0].id if all_docs else "doc-001")
+
+        for d in all_docs:
+            doc_names.append(d.filename)
+            d_pages = db.query(DocumentPage).filter(DocumentPage.document_id == d.id).order_by(DocumentPage.page_number.asc()).all()
+            for p in d_pages:
+                pages_list.append({
+                    "document_id": d.id,
+                    "filename": d.filename,
+                    "file_type": d.file_type,
+                    "page_number": p.page_number,
+                    "text": p.extracted_text,
+                    "is_ocr": p.is_ocr
+                })
+
+        # Fallback if no docs query returned but doc_id was passed
+        if not pages_list and doc_id:
+            pages = db.query(DocumentPage).filter(DocumentPage.document_id == doc_id).order_by(DocumentPage.page_number.asc()).all()
+            doc = db.query(SourceDocument).filter(SourceDocument.id == doc_id).first()
+            if doc:
+                doc_names.append(doc.filename)
+            for p in pages:
+                pages_list.append({
+                    "document_id": doc_id,
+                    "filename": doc.filename if doc else "Investigation_Document.pdf",
+                    "file_type": doc.file_type if doc else "pdf",
+                    "page_number": p.page_number,
+                    "text": p.extracted_text,
+                    "is_ocr": p.is_ocr
+                })
+
+        filename = ", ".join(doc_names) if doc_names else "Investigation_Document.pdf"
 
         # Update stage
         run_record.current_stage = "LANGGRAPH_ORCHESTRATION"
@@ -317,14 +418,17 @@ def run_rca_workflow_async(run_id: str, inv_id: str, doc_id: str):
         # Execute LangGraph
         initial_state = {
             "investigation_id": inv_id,
-            "document_id": doc_id,
+            "document_id": primary_doc_id,
             "filename": filename,
             "raw_text": "",
             "pages": pages_list,
             "chunks": [],
             "consolidated_facts": "",
             "final_output": None,
-            "run_metadata": {},
+            "run_metadata": {
+                "attached_documents_count": len(all_docs),
+                "attached_filenames": doc_names
+            },
             "current_stage": "INITIALIZING",
             "progress_percentage": 35,
             "error": None

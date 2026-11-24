@@ -98,6 +98,12 @@ export default function RightPanel() {
               {currentRun?.model_id || llmStatus?.configured_primary_model || 'openai/gpt-oss-20b'}
             </span>
           </div>
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-slate-500 font-medium">Source Evidence:</span>
+            <span className="font-semibold text-slate-800 font-mono text-[11px]">
+              {sourceDocuments.length} Attached Doc{sourceDocuments.length !== 1 ? 's' : ''}
+            </span>
+          </div>
 
           {currentRun?.fallback_used && (
             <div className="mt-2 p-2 bg-amber-50 border border-amber-200 rounded text-[11px] text-amber-800">

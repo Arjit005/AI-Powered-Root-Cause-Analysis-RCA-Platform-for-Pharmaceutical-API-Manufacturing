@@ -30,17 +30,29 @@ def node_document_ingestion(state: RCAState) -> Dict[str, Any]:
     logger.info("Executing Node 1: document_ingestion")
     pages = state.get("pages", [])
     total_chars = sum(len(p.get("text", "")) for p in pages)
+    doc_ids = list({p.get("document_id") for p in pages if p.get("document_id")})
     return {
         "current_stage": "DOCUMENT_INGESTION_COMPLETE",
         "progress_percentage": 15,
-        "run_metadata": {**state.get("run_metadata", {}), "total_pages": len(pages), "total_chars": total_chars}
+        "run_metadata": {
+            **state.get("run_metadata", {}), 
+            "total_pages": len(pages), 
+            "total_chars": total_chars,
+            "total_attached_documents": len(doc_ids) if doc_ids else 1
+        }
     }
 
 def node_incident_extraction(state: RCAState) -> Dict[str, Any]:
-    logger.info("Executing Node 2: incident_extraction")
+    logger.info("Executing Node 2: incident_extraction across all attached documents")
     pages = state.get("pages", [])
-    # Consolidate text across all pages with headers
-    consolidated = "\n\n".join([f"=== PAGE {p.get('page_number', 1)} ===\n{p.get('text', '')}" for p in pages])
+    consolidated_sections = []
+    for p in pages:
+        doc_label = p.get("filename", "Source Document")
+        doc_id = p.get("document_id", "")
+        page_num = p.get("page_number", 1)
+        header = f"=== DOCUMENT: {doc_label} (ID: {doc_id}) | PAGE {page_num} ==="
+        consolidated_sections.append(f"{header}\n{p.get('text', '')}")
+    consolidated = "\n\n".join(consolidated_sections)
     return {
         "current_stage": "INCIDENT_EXTRACTION",
         "consolidated_facts": consolidated,

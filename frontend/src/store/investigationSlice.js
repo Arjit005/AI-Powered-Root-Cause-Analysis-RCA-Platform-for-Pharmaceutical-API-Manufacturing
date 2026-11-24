@@ -5,6 +5,7 @@ const initialState = {
   activeInvestigation: null,
   sourceDocuments: [],
   currentDocumentPages: [],
+  activeDocumentId: null,
   activePageNumber: 1,
   selectedEvidenceId: null,
   currentRun: null,
@@ -65,7 +66,18 @@ export const investigationSlice = createSlice({
       };
     },
     setSourceDocuments: (state, action) => {
-      state.sourceDocuments = action.payload;
+      state.sourceDocuments = action.payload || [];
+      if (action.payload && action.payload.length > 0) {
+        const exists = action.payload.some(d => d.id === state.activeDocumentId);
+        if (!exists) {
+          state.activeDocumentId = action.payload[0].id;
+        }
+      } else {
+        state.activeDocumentId = null;
+      }
+    },
+    setActiveDocumentId: (state, action) => {
+      state.activeDocumentId = action.payload;
     },
     setCurrentDocumentPages: (state, action) => {
       state.currentDocumentPages = action.payload;
@@ -126,6 +138,7 @@ export const {
   setActiveInvestigation,
   updateInvestigationField,
   setSourceDocuments,
+  setActiveDocumentId,
   setCurrentDocumentPages,
   setActivePageNumber,
   setSelectedEvidenceId,

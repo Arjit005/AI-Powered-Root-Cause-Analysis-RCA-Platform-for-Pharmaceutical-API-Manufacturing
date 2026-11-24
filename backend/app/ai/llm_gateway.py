@@ -258,6 +258,21 @@ class LLMGatewayService:
                     })
             normalized["capa_recommendations"] = capas
 
+        # Evidence provenance mapping
+        if "evidence" in normalized and isinstance(normalized["evidence"], list):
+            for i, ev in enumerate(normalized["evidence"]):
+                if isinstance(ev, dict):
+                    if not ev.get("evidence_id"):
+                        ev["evidence_id"] = f"ev-{i+1}"
+                    if not ev.get("document_id"):
+                        ev["document_id"] = "doc-001"
+                    if not ev.get("filename"):
+                        ev["filename"] = "Investigation_Report.pdf"
+                    if not ev.get("page_number"):
+                        ev["page_number"] = 1
+                    if not ev.get("evidence_type"):
+                        ev["evidence_type"] = "CONFIRMED_FACT"
+
         return normalized
 
     @classmethod
