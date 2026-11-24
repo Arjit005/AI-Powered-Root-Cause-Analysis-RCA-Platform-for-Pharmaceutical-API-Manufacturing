@@ -14,9 +14,9 @@ class Settings(BaseSettings):
     HOST: str = "0.0.0.0"
 
     # Database URLs
-    # Neon PostgreSQL verified connection string
+    # Read dynamically from environment variables
     DATABASE_URL: str = Field(
-        default="postgresql+psycopg2://neondb_owner:npg_dzlL2BjIZ7tD@ep-lucky-scene-bd4u2eh5-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require"
+        default_factory=lambda: os.getenv("DATABASE_URL") or os.getenv("NEON_POSTGREYSQL_DATABASE") or ""
     )
     OFFLINE_DEMO_DATABASE_URL: str = "sqlite:///./demo.sqlite3"
 

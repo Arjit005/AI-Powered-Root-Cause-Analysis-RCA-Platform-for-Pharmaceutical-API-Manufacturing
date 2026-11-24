@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: pharma-rca-platform-backend
+    runtime: python
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: APP_MODE
+        value: normal
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_PRIMARY_MODEL
+        value: openai/gpt-oss-20b
+      - key: GROQ_FALLBACK_MODEL
+        value: openai/gpt-oss-120b
+      - key: LLM_FALLBACK_ENABLED
+        value: "true"
+      - key: LLM_MAX_ATTEMPTS
+        value: "3"
+      - key: LLM_TIMEOUT_SECONDS
+        value: "60"

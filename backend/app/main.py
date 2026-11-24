@@ -25,6 +25,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
+    allow_origin_regex=r"https://.*\.pages\.dev|https://.*\.onrender\.com|http://localhost:\d+|http://127\.0\.0\.1:\d+",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -36,7 +37,13 @@ app.include_router(router)
 @app.on_event("startup")
 async def startup_event():
     logger.info(f"Starting {settings.APP_NAME} in '{settings.APP_MODE}' mode...")
-    from backend.app.database.session import check_db_connection
+    from backend.app.database.session import check_db_connection, engine, Base
+    import backend.app.models.investigation  # noqa: F401 - ensure models are registered
+    try:
+        Base.metadata.create_all(bind=engine)
+        logger.info("Database tables initialized successfully.")
+    except Exception as e:
+        logger.warning(f"Database table initialization warning: {e}")
     db_res = check_db_connection()
     logger.info(f"Database status: {db_res}")
 
