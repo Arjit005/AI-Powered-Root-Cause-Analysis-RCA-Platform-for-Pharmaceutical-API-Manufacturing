@@ -14,7 +14,8 @@ import {
   Link,
   ChevronRight,
   Info,
-  Printer
+  Printer,
+  Trash2
 } from 'lucide-react';
 import { 
   setActiveTab, 
@@ -23,6 +24,8 @@ import {
   setActivePageNumber,
   setHypothesisReviewStatus,
   setCAPAReviewStatus,
+  removeFiveWhysStep,
+  removeFishboneFactor,
   setReviewModalOpen
 } from '../store/investigationSlice';
 import api from '../api/client';
@@ -353,9 +356,18 @@ export default function CenterPanel() {
                       <span className="font-bold text-xs text-sky-900 uppercase tracking-wider">
                         Why Level {step.sequence_number}
                       </span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
-                        {step.verification_status}
-                      </span>
+                      <div className="flex items-center space-x-1.5">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                          {step.verification_status}
+                        </span>
+                        <button
+                          onClick={() => dispatch(removeFiveWhysStep(step.step_id || step.sequence_number))}
+                          className="p-1 hover:bg-rose-100 text-slate-400 hover:text-rose-600 rounded transition"
+                          title="Reject and remove this Why level"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
 
                     <div>
@@ -424,15 +436,24 @@ export default function CenterPanel() {
                                 <span className="text-[9px] font-bold text-slate-500">
                                   {f.verification_status}
                                 </span>
-                                {f.supporting_evidence_ids?.map((evId) => (
+                                <div className="flex items-center space-x-1">
+                                  {f.supporting_evidence_ids?.map((evId) => (
+                                    <button
+                                      key={evId}
+                                      onClick={() => handleEvidenceClick(evId)}
+                                      className="text-[9px] font-mono text-sky-700 hover:underline"
+                                    >
+                                      [{evId}]
+                                    </button>
+                                  ))}
                                   <button
-                                    key={evId}
-                                    onClick={() => handleEvidenceClick(evId)}
-                                    className="text-[9px] font-mono text-sky-700 hover:underline"
+                                    onClick={() => dispatch(removeFishboneFactor(f.factor_id))}
+                                    className="p-0.5 hover:bg-rose-100 text-slate-400 hover:text-rose-600 rounded transition ml-1"
+                                    title="Reject and remove factor"
                                   >
-                                    [{evId}]
+                                    <Trash2 className="w-3 h-3" />
                                   </button>
-                                ))}
+                                </div>
                               </div>
                             </div>
                           ))
@@ -604,21 +625,31 @@ export default function CenterPanel() {
                                 <span>Approved</span>
                               </span>
                               <button
-                                onClick={() => dispatch(setCAPAReviewStatus({ capaId: capa.capa_id, status: 'PENDING_REVIEW' }))}
-                                className="text-[10px] text-slate-400 hover:text-slate-600 underline ml-1"
-                                title="Reset decision"
+                                onClick={() => dispatch(setCAPAReviewStatus({ capaId: capa.capa_id, status: 'REJECTED' }))}
+                                className="p-1 hover:bg-rose-100 text-slate-400 hover:text-rose-600 rounded transition ml-1"
+                                title="Reject and remove this action"
                               >
-                                Change
+                                <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
                           ) : (
-                            <button
-                              onClick={() => dispatch(setCAPAReviewStatus({ capaId: capa.capa_id, status: 'ACCEPTED' }))}
-                              className="inline-flex items-center space-x-1 text-xs px-2.5 py-1 rounded-lg font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5" />
-                              <span>Approve Action</span>
-                            </button>
+                            <div className="flex items-center space-x-1.5">
+                              <button
+                                onClick={() => dispatch(setCAPAReviewStatus({ capaId: capa.capa_id, status: 'ACCEPTED' }))}
+                                className="inline-flex items-center space-x-1 text-xs px-2.5 py-1 rounded-lg font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Approve</span>
+                              </button>
+                              <button
+                                onClick={() => dispatch(setCAPAReviewStatus({ capaId: capa.capa_id, status: 'REJECTED' }))}
+                                className="inline-flex items-center space-x-1 text-xs px-2 py-1 rounded-lg font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-300 shadow-xs transition"
+                                title="Reject and remove from CAPA plan"
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                                <span>Reject</span>
+                              </button>
+                            </div>
                           )}
                         </div>
                       </div>

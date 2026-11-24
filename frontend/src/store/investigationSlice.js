@@ -111,18 +111,42 @@ export const investigationSlice = createSlice({
     setHypothesisReviewStatus: (state, action) => {
       const { hypothesisId, status } = action.payload;
       if (!state.activeInvestigation?.current_data?.root_cause_hypotheses) return;
-      const hyp = state.activeInvestigation.current_data.root_cause_hypotheses.find(h => h.hypothesis_id === hypothesisId);
-      if (hyp) {
-        hyp.human_review_status = status;
+      if (status === 'REJECTED') {
+        // Discard / remove rejected hypothesis completely from the investigation
+        state.activeInvestigation.current_data.root_cause_hypotheses = 
+          state.activeInvestigation.current_data.root_cause_hypotheses.filter(h => h.hypothesis_id !== hypothesisId);
+      } else {
+        const hyp = state.activeInvestigation.current_data.root_cause_hypotheses.find(h => h.hypothesis_id === hypothesisId);
+        if (hyp) {
+          hyp.human_review_status = status;
+        }
       }
     },
     setCAPAReviewStatus: (state, action) => {
       const { capaId, status } = action.payload;
       if (!state.activeInvestigation?.current_data?.capa_recommendations) return;
-      const capa = state.activeInvestigation.current_data.capa_recommendations.find(c => c.capa_id === capaId);
-      if (capa) {
-        capa.review_status = status;
+      if (status === 'REJECTED') {
+        // Discard / remove rejected CAPA recommendation completely from the investigation
+        state.activeInvestigation.current_data.capa_recommendations = 
+          state.activeInvestigation.current_data.capa_recommendations.filter(c => c.capa_id !== capaId);
+      } else {
+        const capa = state.activeInvestigation.current_data.capa_recommendations.find(c => c.capa_id === capaId);
+        if (capa) {
+          capa.review_status = status;
+        }
       }
+    },
+    removeFiveWhysStep: (state, action) => {
+      const stepId = action.payload;
+      if (!state.activeInvestigation?.current_data?.five_whys) return;
+      state.activeInvestigation.current_data.five_whys = 
+        state.activeInvestigation.current_data.five_whys.filter(w => (w.step_id || w.sequence_number) !== stepId);
+    },
+    removeFishboneFactor: (state, action) => {
+      const factorId = action.payload;
+      if (!state.activeInvestigation?.current_data?.fishbone?.factors) return;
+      state.activeInvestigation.current_data.fishbone.factors = 
+        state.activeInvestigation.current_data.fishbone.factors.filter(f => f.factor_id !== factorId);
     },
     setNotification: (state, action) => {
       state.notification = action.payload;
@@ -149,6 +173,8 @@ export const {
   setReviewModalOpen,
   setHypothesisReviewStatus,
   setCAPAReviewStatus,
+  removeFiveWhysStep,
+  removeFishboneFactor,
   setNotification,
   clearNotification
 } = investigationSlice.actions;
