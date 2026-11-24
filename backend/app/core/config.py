@@ -29,7 +29,9 @@ class Settings(BaseSettings):
     GROQ_VERIFIED_FALLBACK: str = "llama-3.1-8b-instant"
 
     # AI Configuration (OpenRouter - Optional Backup)
-    OPENROUTER_API_KEY: Optional[str] = None
+    OPENROUTER_API_KEY: Optional[str] = Field(
+        default_factory=lambda: os.getenv("OPENROUTER_API_KEY") or os.getenv("OPEN_ROUTER_API_KEY")
+    )
     OPENROUTER_FALLBACK_MODEL: str = "meta-llama/llama-3.3-70b-instruct:free"
     OPENROUTER_ALLOW_PAID_FALLBACK: bool = False
 

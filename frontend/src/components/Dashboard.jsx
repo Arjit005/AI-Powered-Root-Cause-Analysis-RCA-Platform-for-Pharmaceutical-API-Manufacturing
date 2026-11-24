@@ -13,7 +13,7 @@ import {
   FlaskConical,
   Layers
 } from 'lucide-react';
-import { setViewMode, setActiveInvestigation } from '../store/investigationSlice';
+import { setViewMode, setActiveInvestigation, setSourceDocuments, setCurrentDocumentPages, setActivePageNumber } from '../store/investigationSlice';
 import api from '../api/client';
 
 export default function Dashboard({ onNewInvestigation, onLoadDemoScenario }) {
@@ -35,6 +35,11 @@ export default function Dashboard({ onNewInvestigation, onLoadDemoScenario }) {
     try {
       const res = await api.get(`/investigations/${invId}`);
       dispatch(setActiveInvestigation(res.data.investigation));
+      dispatch(setSourceDocuments(res.data.documents || []));
+      if (res.data.latest_document_pages && res.data.latest_document_pages.length > 0) {
+        dispatch(setCurrentDocumentPages(res.data.latest_document_pages));
+        dispatch(setActivePageNumber(1));
+      }
       dispatch(setViewMode('workspace'));
     } catch (err) {
       console.error('Failed to load investigation details:', err);

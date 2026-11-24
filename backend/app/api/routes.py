@@ -70,13 +70,49 @@ def create_investigation(
 ):
     inv_id = str(uuid.uuid4())
     display_id = f"INV-{datetime.utcnow().year}-{str(uuid.uuid4())[:6].upper()}"
+    initial_structure = {
+        "schema_version": "1.0.0",
+        "investigation_title": title,
+        "product_batch": {
+            "api_name": api_name or "",
+            "batch_number": batch_number or ""
+        },
+        "incident": {
+            "incident_date": datetime.utcnow().strftime("%Y-%m-%d"),
+            "manufacturing_stage": "",
+            "incident_description": "",
+            "expected_result": "",
+            "observed_result": "",
+            "incident_category": "OOS"
+        },
+        "process": {
+            "equipment_ids": [],
+            "raw_materials": [],
+            "process_parameters": {},
+            "manufacturing_observations": ""
+        },
+        "containment": {
+            "immediate_actions": []
+        },
+        "evidence": [],
+        "missing_information": [],
+        "five_whys": [],
+        "fishbone": {
+            "factors": []
+        },
+        "root_cause_hypotheses": [],
+        "capa_recommendations": [],
+        "field_provenances": {}
+    }
+
     investigation = Investigation(
         id=inv_id,
         investigation_title=title,
         investigation_id_display=display_id,
         api_name=api_name,
         batch_number=batch_number,
-        status="DRAFT"
+        status="DRAFT",
+        current_data=initial_structure
     )
     db.add(investigation)
     db.commit()
@@ -111,6 +147,30 @@ def get_investigation(inv_id: str, db: Session = Depends(get_db)):
     runs = db.query(AnalysisRun).filter(AnalysisRun.investigation_id == inv_id).order_by(AnalysisRun.start_time.desc()).all()
     history = db.query(ReviewHistory).filter(ReviewHistory.investigation_id == inv_id).order_by(ReviewHistory.review_timestamp.desc()).all()
 
+    documents_payload = []
+    latest_doc_pages = []
+    for d in docs:
+        doc_pages = db.query(DocumentPage).filter(DocumentPage.document_id == d.id).order_by(DocumentPage.page_number.asc()).all()
+        pages_list = [
+            {
+                "page_number": p.page_number,
+                "text": p.extracted_text,
+                "char_count": p.char_count,
+                "is_ocr": p.is_ocr
+            } for p in doc_pages
+        ]
+        if not latest_doc_pages and pages_list:
+            latest_doc_pages = pages_list
+        documents_payload.append({
+            "id": d.id,
+            "filename": d.filename,
+            "file_type": d.file_type,
+            "total_pages": d.total_pages,
+            "is_scanned_ocr": d.is_scanned_ocr,
+            "uploaded_at": d.uploaded_at.isoformat() if d.uploaded_at else None,
+            "pages": pages_list
+        })
+
     return {
         "investigation": {
             "id": inv.id,
@@ -123,16 +183,8 @@ def get_investigation(inv_id: str, db: Session = Depends(get_db)):
             "updated_at": inv.updated_at.isoformat() if inv.updated_at else None,
             "current_data": inv.current_data
         },
-        "documents": [
-            {
-                "id": d.id,
-                "filename": d.filename,
-                "file_type": d.file_type,
-                "total_pages": d.total_pages,
-                "is_scanned_ocr": d.is_scanned_ocr,
-                "uploaded_at": d.uploaded_at.isoformat() if d.uploaded_at else None
-            } for d in docs
-        ],
+        "documents": documents_payload,
+        "latest_document_pages": latest_doc_pages,
         "latest_run": {
             "run_id": runs[0].id,
             "status": runs[0].status,
@@ -146,6 +198,18 @@ def get_investigation(inv_id: str, db: Session = Depends(get_db)):
     }
 
 # --- Document Ingestion ---
+
+@router.get("/api/investigations/{inv_id}/documents/{doc_id}/pages")
+def get_document_pages(inv_id: str, doc_id: str, db: Session = Depends(get_db)):
+    pages = db.query(DocumentPage).filter(DocumentPage.document_id == doc_id).order_by(DocumentPage.page_number.asc()).all()
+    return [
+        {
+            "page_number": p.page_number,
+            "text": p.extracted_text,
+            "char_count": p.char_count,
+            "is_ocr": p.is_ocr
+        } for p in pages
+    ]
 
 @router.post("/api/investigations/{inv_id}/documents")
 async def upload_document(
@@ -213,7 +277,14 @@ async def upload_document(
         "filename": filename,
         "total_pages": len(pages_data),
         "is_scanned": is_scanned,
-        "pages": [{"page_number": p.page_number, "char_count": p.char_count} for p in pages_data]
+        "pages": [
+            {
+                "page_number": p.page_number,
+                "text": p.text,
+                "char_count": p.char_count,
+                "is_ocr": p.is_ocr
+            } for p in pages_data
+        ]
     }
 
 # --- Asynchronous Analysis Execution with BackgroundTasks & DB Persistence ---
@@ -532,6 +603,14 @@ def save_investigation(
 
     if save_payload and "current_data" in save_payload:
         inv.current_data = save_payload["current_data"]
+        flag_modified(inv, "current_data")
+        cd = save_payload["current_data"]
+        if cd.get("investigation_title"):
+            inv.investigation_title = cd["investigation_title"]
+        if cd.get("product_batch", {}).get("batch_number"):
+            inv.batch_number = cd["product_batch"]["batch_number"]
+        if cd.get("product_batch", {}).get("api_name"):
+            inv.api_name = cd["product_batch"]["api_name"]
 
     inv.updated_at = datetime.utcnow()
     db.commit()

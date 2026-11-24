@@ -28,7 +28,10 @@ export const investigationSlice = createSlice({
     },
     updateInvestigationField: (state, action) => {
       const { fieldPath, value } = action.payload;
-      if (!state.activeInvestigation || !state.activeInvestigation.current_data) return;
+      if (!state.activeInvestigation) return;
+      if (!state.activeInvestigation.current_data) {
+        state.activeInvestigation.current_data = {};
+      }
       
       const parts = fieldPath.split('.');
       let target = state.activeInvestigation.current_data;
@@ -37,6 +40,15 @@ export const investigationSlice = createSlice({
         target = target[parts[i]];
       }
       target[parts[parts.length - 1]] = value;
+
+      // Keep top-level activeInvestigation in sync for batch_number, api_name, and title
+      if (fieldPath === 'product_batch.batch_number') {
+        state.activeInvestigation.batch_number = value;
+      } else if (fieldPath === 'product_batch.api_name') {
+        state.activeInvestigation.api_name = value;
+      } else if (fieldPath === 'investigation_title') {
+        state.activeInvestigation.investigation_title = value;
+      }
 
       // Update provenance
       if (!state.activeInvestigation.current_data.field_provenances) {

@@ -11,7 +11,8 @@ import {
   setLLMStatus, 
   setViewMode,
   setSourceDocuments,
-  setCurrentDocumentPages
+  setCurrentDocumentPages,
+  setActivePageNumber
 } from './store/investigationSlice';
 import { PlusCircle, X, FlaskConical } from 'lucide-react';
 
@@ -39,11 +40,19 @@ export default function App() {
         const activeRes = await api.get(`/investigations/${activeInvestigation.id}`);
         dispatch(setActiveInvestigation(activeRes.data.investigation));
         dispatch(setSourceDocuments(activeRes.data.documents || []));
+        if (activeRes.data.latest_document_pages && activeRes.data.latest_document_pages.length > 0) {
+          dispatch(setCurrentDocumentPages(activeRes.data.latest_document_pages));
+          dispatch(setActivePageNumber(1));
+        }
       } else if (listRes.data.length > 0 && !activeInvestigation) {
         // Automatically select first investigation
         const firstRes = await api.get(`/investigations/${listRes.data[0].id}`);
         dispatch(setActiveInvestigation(firstRes.data.investigation));
         dispatch(setSourceDocuments(firstRes.data.documents || []));
+        if (firstRes.data.latest_document_pages && firstRes.data.latest_document_pages.length > 0) {
+          dispatch(setCurrentDocumentPages(firstRes.data.latest_document_pages));
+          dispatch(setActivePageNumber(1));
+        }
       }
     } catch (err) {
       console.error('Failed to load initial data:', err);

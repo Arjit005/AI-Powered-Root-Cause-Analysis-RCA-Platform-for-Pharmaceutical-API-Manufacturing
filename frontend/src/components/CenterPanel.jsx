@@ -214,6 +214,38 @@ export default function CenterPanel() {
                 {renderProvenanceBadge('incident.incident_description')}
               </h3>
 
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-slate-600">Product / API Name</label>
+                  <input
+                    type="text"
+                    value={data?.product_batch?.api_name || activeInvestigation.api_name || ''}
+                    onChange={(e) => handleFieldChange('product_batch.api_name', e.target.value)}
+                    placeholder="e.g. Fictional API-X"
+                    className="w-full mt-1 text-xs p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-slate-600">Batch Number</label>
+                  <input
+                    type="text"
+                    value={data?.product_batch?.batch_number || activeInvestigation.batch_number || ''}
+                    onChange={(e) => handleFieldChange('product_batch.batch_number', e.target.value)}
+                    placeholder="e.g. API-X-014"
+                    className="w-full mt-1 text-xs p-2 border border-slate-300 rounded-lg font-mono focus:ring-2 focus:ring-sky-500 bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-slate-600">Incident Date</label>
+                  <input
+                    type="date"
+                    value={data?.incident?.incident_date || ''}
+                    onChange={(e) => handleFieldChange('incident.incident_date', e.target.value)}
+                    className="w-full mt-1 text-xs p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 bg-white"
+                  />
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-semibold text-slate-600">Incident Category</label>
@@ -222,7 +254,7 @@ export default function CenterPanel() {
                     value={data?.incident?.incident_category || ''}
                     onChange={(e) => handleFieldChange('incident.incident_category', e.target.value)}
                     placeholder="e.g. Out of Specification (OOS) - Impurity"
-                    className="w-full mt-1 text-xs p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500"
+                    className="w-full mt-1 text-xs p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 bg-white"
                   />
                 </div>
                 <div>
@@ -232,7 +264,7 @@ export default function CenterPanel() {
                     value={data?.incident?.manufacturing_stage || ''}
                     onChange={(e) => handleFieldChange('incident.manufacturing_stage', e.target.value)}
                     placeholder="e.g. Step 4: Final Reaction & Crystallization"
-                    className="w-full mt-1 text-xs p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500"
+                    className="w-full mt-1 text-xs p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 bg-white"
                   />
                 </div>
               </div>

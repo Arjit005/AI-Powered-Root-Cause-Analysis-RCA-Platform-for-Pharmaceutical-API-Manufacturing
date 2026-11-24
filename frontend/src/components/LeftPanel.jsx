@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { 
   UploadCloud, 
@@ -29,6 +29,26 @@ export default function LeftPanel() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState(null);
 
+  // Automatically fetch pages if not loaded but documents exist
+  useEffect(() => {
+    if (currentDocumentPages.length === 0 && sourceDocuments.length > 0 && activeInvestigation?.id) {
+      const firstDoc = sourceDocuments[0];
+      if (firstDoc.pages && firstDoc.pages.length > 0) {
+        dispatch(setCurrentDocumentPages(firstDoc.pages));
+        dispatch(setActivePageNumber(1));
+      } else if (firstDoc.id) {
+        api.get(`/investigations/${activeInvestigation.id}/documents/${firstDoc.id}/pages`)
+          .then((res) => {
+            if (res.data && res.data.length > 0) {
+              dispatch(setCurrentDocumentPages(res.data));
+              dispatch(setActivePageNumber(1));
+            }
+          })
+          .catch((err) => console.error('Failed to load document pages:', err));
+      }
+    }
+  }, [sourceDocuments, currentDocumentPages.length, activeInvestigation?.id, dispatch]);
+
   const handleFileUpload = async (e) => {
     const file = e.target.files[0];
     if (!file || !activeInvestigation) return;
@@ -46,10 +66,10 @@ export default function LeftPanel() {
       });
       // Fetch updated investigation documents
       const invRes = await api.get(`/investigations/${activeInvestigation.id}`);
-      dispatch(setSourceDocuments(invRes.data.documents));
+      dispatch(setSourceDocuments(invRes.data.documents || []));
       
       // Load pages
-      if (res.data.pages) {
+      if (res.data.pages && res.data.pages.length > 0) {
         dispatch(setCurrentDocumentPages(res.data.pages));
         dispatch(setActivePageNumber(1));
       }
@@ -58,6 +78,7 @@ export default function LeftPanel() {
       setUploadError(err.response?.data?.detail || 'Failed to upload document.');
     } finally {
       setIsUploading(false);
+      if (e.target) e.target.value = '';
     }
   };
 
@@ -74,13 +95,14 @@ export default function LeftPanel() {
     try {
       const res = await api.post(`/investigations/${activeInvestigation.id}/documents`, formData);
       const invRes = await api.get(`/investigations/${activeInvestigation.id}`);
-      dispatch(setSourceDocuments(invRes.data.documents));
-      if (res.data.pages) {
+      dispatch(setSourceDocuments(invRes.data.documents || []));
+      if (res.data.pages && res.data.pages.length > 0) {
         dispatch(setCurrentDocumentPages(res.data.pages));
         dispatch(setActivePageNumber(1));
       }
       setPastedText('');
     } catch (err) {
+      console.error('Failed to submit text:', err);
       setUploadError(err.response?.data?.detail || 'Failed to submit text.');
     } finally {
       setIsUploading(false);
@@ -101,10 +123,46 @@ export default function LeftPanel() {
         </div>
         {sourceDocuments.length > 0 && (
           <span className="text-[11px] bg-sky-100 text-sky-800 px-2 py-0.5 rounded font-mono font-semibold">
-            {sourceDocuments[0]?.filename}
+            {sourceDocuments.length} Source{sourceDocuments.length > 1 ? 's' : ''}
           </span>
         )}
       </div>
+
+      {/* Uploaded Documents List / Switcher */}
+      {sourceDocuments.length > 0 && (
+        <div className="px-3 py-2 bg-slate-100/80 border-b border-slate-200">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              Ingested Sources
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {sourceDocuments.map((doc) => (
+              <button
+                key={doc.id}
+                onClick={async () => {
+                  if (doc.pages && doc.pages.length > 0) {
+                    dispatch(setCurrentDocumentPages(doc.pages));
+                    dispatch(setActivePageNumber(1));
+                  } else {
+                    try {
+                      const res = await api.get(`/investigations/${activeInvestigation.id}/documents/${doc.id}/pages`);
+                      dispatch(setCurrentDocumentPages(res.data));
+                      dispatch(setActivePageNumber(1));
+                    } catch (err) {
+                      console.error('Failed to switch document:', err);
+                    }
+                  }
+                }}
+                className="px-2 py-0.5 rounded text-[11px] font-medium bg-white border border-slate-300 hover:border-sky-500 hover:text-sky-700 text-slate-700 flex items-center space-x-1 transition shadow-2xs"
+              >
+                <FileText className="w-3 h-3 text-slate-400" />
+                <span className="truncate max-w-[140px]">{doc.filename}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Mode Selection Tabs (if no document or adding new) */}
       <div className="p-3 border-b border-slate-200 bg-white">
