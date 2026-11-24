@@ -16,7 +16,7 @@ if (rawBase) {
 
 const api = axios.create({
   baseURL: rawBase,
-  timeout: 45000,
+  timeout: 90000, // 90s generous timeout to account for Render free-tier cold boot
 });
 
 export default api;

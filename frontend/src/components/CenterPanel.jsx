@@ -13,7 +13,8 @@ import {
   AlertCircle,
   Link,
   ChevronRight,
-  Info
+  Info,
+  Printer
 } from 'lucide-react';
 import { 
   setActiveTab, 
@@ -114,6 +115,14 @@ export default function CenterPanel() {
               <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Saved!
             </span>
           )}
+          <button
+            onClick={() => window.print()}
+            className="inline-flex items-center space-x-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition"
+            title="Export or print formal GMP Investigation Report"
+          >
+            <Printer className="w-3.5 h-3.5 text-slate-500" />
+            <span className="hidden sm:inline">Export Report</span>
+          </button>
           <button
             onClick={handleSaveInvestigation}
             disabled={isSaving}
