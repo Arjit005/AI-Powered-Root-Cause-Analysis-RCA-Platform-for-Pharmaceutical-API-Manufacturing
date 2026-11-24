@@ -356,6 +356,46 @@ async def upload_document(
         "total_documents": len(all_docs)
     }
 
+@router.delete("/api/investigations/{inv_id}/documents/{doc_id}")
+def delete_document(inv_id: str, doc_id: str, db: Session = Depends(get_db)):
+    """Deletes an attached document and its associated extracted pages."""
+    inv = db.query(Investigation).filter(Investigation.id == inv_id).first()
+    if not inv:
+        raise HTTPException(status_code=404, detail="Investigation not found")
+
+    doc = db.query(SourceDocument).filter(
+        SourceDocument.id == doc_id,
+        SourceDocument.investigation_id == inv_id
+    ).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    # Delete all extracted pages for this document
+    db.query(DocumentPage).filter(DocumentPage.document_id == doc_id).delete()
+    # Delete source document record
+    db.delete(doc)
+    db.commit()
+
+    # Fetch remaining attached documents
+    remaining = db.query(SourceDocument).filter(SourceDocument.investigation_id == inv_id).order_by(SourceDocument.uploaded_at.asc()).all()
+    all_docs_payload = [
+        {
+            "id": d.id,
+            "filename": d.filename,
+            "file_type": d.file_type,
+            "total_pages": d.total_pages,
+            "is_scanned_ocr": d.is_scanned_ocr,
+            "uploaded_at": d.uploaded_at.isoformat() if d.uploaded_at else None
+        } for d in remaining
+    ]
+
+    return {
+        "status": "deleted",
+        "deleted_document_id": doc_id,
+        "documents": all_docs_payload,
+        "total_documents": len(remaining)
+    }
+
 # --- Asynchronous Analysis Execution with BackgroundTasks & DB Persistence ---
 
 def run_rca_workflow_async(run_id: str, inv_id: str, doc_id: Optional[str] = None):

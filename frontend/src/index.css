@@ -37,5 +37,14 @@ body {
   .overflow-hidden, .overflow-y-auto {
     overflow: visible !important;
     height: auto !important;
+    max-height: none !important;
+  }
+  @page {
+    margin: 1.2cm;
+    size: A4 portrait;
+  }
+  .print-break-inside-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

@@ -12,7 +12,8 @@ import {
   Search,
   Layers,
   FileCode,
-  Eye
+  Eye,
+  Trash2
 } from 'lucide-react';
 import api from '../api/client';
 import { 
@@ -148,6 +149,30 @@ export default function LeftPanel() {
     }
   };
 
+  const handleDeleteDocument = async (docId, e) => {
+    if (e) e.stopPropagation();
+    if (!activeInvestigation?.id || !docId) return;
+
+    try {
+      await api.delete(`/investigations/${activeInvestigation.id}/documents/${docId}`);
+      const updatedDocs = sourceDocuments.filter(d => d.id !== docId);
+      dispatch(setSourceDocuments(updatedDocs));
+
+      if (activeDocumentId === docId) {
+        if (updatedDocs.length > 0) {
+          handleSelectDocument(updatedDocs[0]);
+        } else {
+          dispatch(setActiveDocumentId(null));
+          dispatch(setCurrentDocumentPages([]));
+          dispatch(setActivePageNumber(1));
+        }
+      }
+    } catch (err) {
+      console.error('Failed to delete document:', err);
+      setUploadError('Failed to remove document.');
+    }
+  };
+
   const handleEvidenceClick = (ev) => {
     // Find matching document by ID or filename
     const targetDoc = sourceDocuments.find(d => d.id === ev.document_id || d.filename === ev.filename);
@@ -176,64 +201,7 @@ export default function LeftPanel() {
         )}
       </div>
 
-      {/* Uploaded Documents List */}
-      {sourceDocuments.length > 0 && (
-        <div className="px-3 py-2.5 bg-slate-50 border-b border-slate-200">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-              Attached Documents ({sourceDocuments.length})
-            </span>
-            <span className="text-[9px] text-slate-400">Click to preview</span>
-          </div>
-          <div className="space-y-1 max-h-36 overflow-y-auto pr-0.5">
-            {sourceDocuments.map((doc) => {
-              const isSelected = (activeDoc?.id === doc.id);
-              return (
-                <div
-                  key={doc.id}
-                  onClick={() => handleSelectDocument(doc)}
-                  className={`w-full text-left px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer transition flex items-center justify-between ${
-                    isSelected 
-                      ? 'bg-sky-50 border-sky-400 ring-1 ring-sky-300 text-sky-950 font-medium' 
-                      : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-100/60 text-slate-700'
-                  }`}
-                >
-                  <div className="flex items-center space-x-2 min-w-0 flex-1">
-                    {doc.file_type === 'email' ? (
-                      <Mail className={`w-3.5 h-3.5 flex-shrink-0 ${isSelected ? 'text-sky-600' : 'text-slate-400'}`} />
-                    ) : (
-                      <FileText className={`w-3.5 h-3.5 flex-shrink-0 ${isSelected ? 'text-sky-600' : 'text-slate-400'}`} />
-                    )}
-                    <div className="truncate">
-                      <span className="truncate block font-semibold text-[11px]">{doc.filename}</span>
-                      <span className="text-[10px] text-slate-500 block">
-                        {doc.total_pages || doc.pages?.length || 1} pg{(doc.total_pages || doc.pages?.length || 1) > 1 ? 's' : ''}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-center space-x-1 flex-shrink-0 ml-2">
-                    {doc.is_scanned_ocr ? (
-                      <span className="text-[9px] px-1.5 py-0.5 rounded font-bold bg-amber-100 text-amber-800">
-                        OCR
-                      </span>
-                    ) : doc.file_type === 'pdf' ? (
-                      <span className="text-[9px] px-1.5 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800">
-                        Native PDF
-                      </span>
-                    ) : (
-                      <span className="text-[9px] px-1.5 py-0.5 rounded font-bold bg-slate-100 text-slate-700">
-                        {doc.file_type === 'email' ? 'Email' : 'Text'}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Mode Selection Tabs (for attaching new documents) */}
+      {/* 1. Ingestion Input Area (Tabs + Upload Box / Textarea + Button) */}
       <div className="p-3 border-b border-slate-200 bg-white">
         <div className="flex space-x-1 bg-slate-100 p-1 rounded-lg text-xs font-medium">
           <button
@@ -308,6 +276,73 @@ export default function LeftPanel() {
           </div>
         )}
       </div>
+
+      {/* 2. Attached Documents List (Directly Below Ingestion Button, with Remove Button) */}
+      {sourceDocuments.length > 0 && (
+        <div className="px-3 py-2.5 bg-slate-50 border-b border-slate-200">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+              Attached Documents ({sourceDocuments.length})
+            </span>
+            <span className="text-[9px] text-slate-400">Click to preview</span>
+          </div>
+          <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+            {sourceDocuments.map((doc) => {
+              const isSelected = (activeDoc?.id === doc.id);
+              return (
+                <div
+                  key={doc.id}
+                  onClick={() => handleSelectDocument(doc)}
+                  className={`w-full text-left px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer transition flex items-center justify-between group ${
+                    isSelected 
+                      ? 'bg-sky-50 border-sky-400 ring-1 ring-sky-300 text-sky-950 font-medium' 
+                      : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-100/60 text-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center space-x-2 min-w-0 flex-1">
+                    {doc.file_type === 'email' ? (
+                      <Mail className={`w-3.5 h-3.5 flex-shrink-0 ${isSelected ? 'text-sky-600' : 'text-slate-400'}`} />
+                    ) : (
+                      <FileText className={`w-3.5 h-3.5 flex-shrink-0 ${isSelected ? 'text-sky-600' : 'text-slate-400'}`} />
+                    )}
+                    <div className="truncate">
+                      <span className="truncate block font-semibold text-[11px]">{doc.filename}</span>
+                      <span className="text-[10px] text-slate-500 block">
+                        {doc.total_pages || doc.pages?.length || 1} pg{(doc.total_pages || doc.pages?.length || 1) > 1 ? 's' : ''}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center space-x-1.5 flex-shrink-0 ml-2">
+                    {doc.is_scanned_ocr ? (
+                      <span className="text-[9px] px-1.5 py-0.5 rounded font-bold bg-amber-100 text-amber-800">
+                        OCR
+                      </span>
+                    ) : doc.file_type === 'pdf' ? (
+                      <span className="text-[9px] px-1.5 py-0.5 rounded font-bold bg-emerald-100 text-emerald-800">
+                        Native PDF
+                      </span>
+                    ) : (
+                      <span className="text-[9px] px-1.5 py-0.5 rounded font-bold bg-slate-100 text-slate-700">
+                        {doc.file_type === 'email' ? 'Email' : 'Text'}
+                      </span>
+                    )}
+                    
+                    {/* Remove Document Button */}
+                    <button
+                      onClick={(e) => handleDeleteDocument(doc.id, e)}
+                      className="p-1 hover:bg-rose-100 text-slate-400 hover:text-rose-600 rounded transition opacity-80 group-hover:opacity-100"
+                      title="Remove document from dossier"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Document Page Viewer & Evidence Navigation */}
       <div className="flex-1 overflow-y-auto p-3.5 space-y-3">

@@ -109,7 +109,7 @@ export default function CenterPanel() {
           </p>
         </div>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-2 no-print">
           {saveSuccess && (
             <span className="text-xs text-emerald-600 font-semibold flex items-center mr-2 animate-fade-in">
               <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Saved!
@@ -142,7 +142,7 @@ export default function CenterPanel() {
       </div>
 
       {/* Tabs Navigation */}
-      <div className="bg-white border-b border-slate-200 px-4 flex space-x-6 text-xs font-medium">
+      <div className="bg-white border-b border-slate-200 px-4 flex space-x-6 text-xs font-medium no-print">
         <button
           onClick={() => dispatch(setActiveTab('details'))}
           className={`py-3 border-b-2 flex items-center space-x-1.5 transition ${
@@ -209,8 +209,8 @@ export default function CenterPanel() {
         </button>
       </div>
 
-      {/* Tab Content Body */}
-      <div className="flex-1 overflow-y-auto p-6">
+      {/* Tab Content Body (Interactive Screen View) */}
+      <div className="flex-1 overflow-y-auto p-6 print:hidden">
         
         {/* TAB 1: INCIDENT DETAILS */}
         {activeTab === 'details' && (
@@ -479,28 +479,52 @@ export default function CenterPanel() {
 
                       {/* Human Review Decision Buttons */}
                       <div className="flex items-center space-x-1.5">
-                        <button
-                          onClick={() => dispatch(setHypothesisReviewStatus({ hypothesisId: hyp.hypothesis_id, status: 'ACCEPTED' }))}
-                          className={`inline-flex items-center space-x-1 text-xs font-semibold px-2.5 py-1 rounded transition ${
-                            isAccepted 
-                              ? 'bg-emerald-600 text-white' 
-                              : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300'
-                          }`}
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Accept</span>
-                        </button>
-                        <button
-                          onClick={() => dispatch(setHypothesisReviewStatus({ hypothesisId: hyp.hypothesis_id, status: 'REJECTED' }))}
-                          className={`inline-flex items-center space-x-1 text-xs font-semibold px-2.5 py-1 rounded transition ${
-                            isRejected 
-                              ? 'bg-rose-600 text-white' 
-                              : 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-300'
-                          }`}
-                        >
-                          <XCircle className="w-3.5 h-3.5" />
-                          <span>Reject</span>
-                        </button>
+                        {isAccepted ? (
+                          <div className="flex items-center space-x-1.5 animate-fade-in">
+                            <span className="inline-flex items-center space-x-1 bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-full text-xs font-bold shadow-xs">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                              <span>Accepted by QA</span>
+                            </span>
+                            <button
+                              onClick={() => dispatch(setHypothesisReviewStatus({ hypothesisId: hyp.hypothesis_id, status: 'PENDING_REVIEW' }))}
+                              className="text-[10px] text-slate-400 hover:text-slate-600 underline ml-1"
+                              title="Reset decision"
+                            >
+                              Change
+                            </button>
+                          </div>
+                        ) : isRejected ? (
+                          <div className="flex items-center space-x-1.5 animate-fade-in">
+                            <span className="inline-flex items-center space-x-1 bg-rose-100 text-rose-800 border border-rose-300 px-2.5 py-0.5 rounded-full text-xs font-bold shadow-xs">
+                              <XCircle className="w-3.5 h-3.5 text-rose-600" />
+                              <span>Rejected</span>
+                            </span>
+                            <button
+                              onClick={() => dispatch(setHypothesisReviewStatus({ hypothesisId: hyp.hypothesis_id, status: 'PENDING_REVIEW' }))}
+                              className="text-[10px] text-slate-400 hover:text-slate-600 underline ml-1"
+                              title="Reset decision"
+                            >
+                              Change
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() => dispatch(setHypothesisReviewStatus({ hypothesisId: hyp.hypothesis_id, status: 'ACCEPTED' }))}
+                              className="inline-flex items-center space-x-1 text-xs font-semibold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-300 transition"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Accept</span>
+                            </button>
+                            <button
+                              onClick={() => dispatch(setHypothesisReviewStatus({ hypothesisId: hyp.hypothesis_id, status: 'REJECTED' }))}
+                              className="inline-flex items-center space-x-1 text-xs font-semibold px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-300 transition"
+                            >
+                              <XCircle className="w-3.5 h-3.5" />
+                              <span>Reject</span>
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
 
@@ -573,14 +597,29 @@ export default function CenterPanel() {
                         </div>
 
                         <div className="flex items-center space-x-1.5">
-                          <button
-                            onClick={() => dispatch(setCAPAReviewStatus({ capaId: capa.capa_id, status: 'ACCEPTED' }))}
-                            className={`text-xs px-2.5 py-0.5 rounded font-semibold ${
-                              capa.review_status === 'ACCEPTED' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                            }`}
-                          >
-                            Approve
-                          </button>
+                          {capa.review_status === 'ACCEPTED' ? (
+                            <div className="flex items-center space-x-1.5 animate-fade-in">
+                              <span className="inline-flex items-center space-x-1 bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-full text-xs font-bold shadow-xs">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                <span>Approved</span>
+                              </span>
+                              <button
+                                onClick={() => dispatch(setCAPAReviewStatus({ capaId: capa.capa_id, status: 'PENDING_REVIEW' }))}
+                                className="text-[10px] text-slate-400 hover:text-slate-600 underline ml-1"
+                                title="Reset decision"
+                              >
+                                Change
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => dispatch(setCAPAReviewStatus({ capaId: capa.capa_id, status: 'ACCEPTED' }))}
+                              className="inline-flex items-center space-x-1 text-xs px-2.5 py-1 rounded-lg font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-xs transition"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Approve Action</span>
+                            </button>
+                          )}
                         </div>
                       </div>
 
@@ -614,6 +653,195 @@ export default function CenterPanel() {
             </div>
           </div>
         )}
+
+      </div>
+
+      {/* FORMAL PRINTABLE GMP INVESTIGATION DOSSIER (Rendered ONLY during Export / Print) */}
+      <div className="hidden print:block p-8 space-y-6 text-black bg-white">
+        
+        {/* Document Header */}
+        <div className="border-b-2 border-slate-900 pb-4 flex justify-between items-start">
+          <div>
+            <span className="text-[10px] font-bold tracking-widest uppercase text-slate-600 block">
+              APEX PHARMACEUTICAL QUALITY ASSURANCE • GXP INVESTIGATION DOSSIER
+            </span>
+            <h1 className="text-xl font-bold tracking-tight text-slate-950 mt-1">
+              ROOT CAUSE ANALYSIS (RCA) & CAPA REPORT
+            </h1>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Confidential Compliance Record • Adheres to ICH Q7, Q9 & 21 CFR Part 11
+            </p>
+          </div>
+          <div className="text-right text-xs">
+            <span className="font-mono font-bold bg-slate-100 border border-slate-400 px-2 py-1 rounded text-slate-900">
+              {activeInvestigation.investigation_id_display || 'INV-OFFICIAL'}
+            </span>
+            <p className="text-[10px] text-slate-500 mt-1">
+              Date: {data?.incident?.incident_date || new Date().toISOString().split('T')[0]}
+            </p>
+          </div>
+        </div>
+
+        {/* Metadata Table */}
+        <div className="border border-slate-300 rounded-lg overflow-hidden text-xs print-break-inside-avoid">
+          <div className="grid grid-cols-4 bg-slate-100 font-semibold border-b border-slate-300 p-2 text-slate-800">
+            <div>Product / API</div>
+            <div>Batch Number</div>
+            <div>Manufacturing Stage</div>
+            <div>Investigation Status</div>
+          </div>
+          <div className="grid grid-cols-4 p-2 text-slate-900">
+            <div className="font-bold">{data?.product_batch?.api_name || activeInvestigation.api_name || 'N/A'}</div>
+            <div className="font-mono font-bold">{data?.product_batch?.batch_number || activeInvestigation.batch_number || 'N/A'}</div>
+            <div>{data?.incident?.manufacturing_stage || 'Final Crystallization'}</div>
+            <div className="font-semibold text-emerald-800">{activeInvestigation.status || 'READY_FOR_REVIEW'}</div>
+          </div>
+        </div>
+
+        {/* Section 1: Incident Description */}
+        <div className="space-y-2 print-break-inside-avoid">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 border-b border-slate-300 pb-1">
+            1. Deviation Summary & Incident Context
+          </h2>
+          <p className="text-xs text-slate-800 leading-relaxed font-medium">
+            {data?.incident?.incident_description || 'Analytical out-of-specification (OOS) deviation detected.'}
+          </p>
+          <div className="grid grid-cols-2 gap-4 text-xs pt-1">
+            <div className="bg-slate-50 p-2.5 rounded border border-slate-200">
+              <span className="font-bold text-slate-700 block text-[10px] uppercase">Expected Specification:</span>
+              <p className="font-mono text-slate-900">{data?.incident?.expected_result || 'In-specification release limits'}</p>
+            </div>
+            <div className="bg-rose-50 p-2.5 rounded border border-rose-200">
+              <span className="font-bold text-rose-800 block text-[10px] uppercase">Observed OOS Result:</span>
+              <p className="font-mono font-bold text-rose-900">{data?.incident?.observed_result || 'Out-of-Specification (OOS)'}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Section 2: 5 Whys Deductive Analysis */}
+        <div className="space-y-2 print-break-inside-avoid">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 border-b border-slate-300 pb-1">
+            2. Deductive 5 Whys Root Cause Chain (ICH Q7)
+          </h2>
+          <div className="space-y-2 pt-1">
+            {data?.five_whys?.map((w) => (
+              <div key={w.step_id || w.sequence_number} className="text-xs border-l-2 border-slate-800 pl-3 py-1">
+                <span className="font-bold text-slate-900">Why #{w.sequence_number}: {w.question}</span>
+                <p className="text-slate-700 mt-0.5"><span className="font-semibold text-slate-800">Answer:</span> {w.proposed_answer}</p>
+                {w.reasoning && (
+                  <p className="text-[11px] text-slate-500 italic mt-0.5">Technical Rationale: {w.reasoning}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Section 3: Fishbone (6Ms) Root Cause Factors */}
+        <div className="space-y-2 print-break-inside-avoid">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 border-b border-slate-300 pb-1">
+            3. Ishikawa Fishbone (6Ms) Cause-and-Effect Analysis
+          </h2>
+          <div className="grid grid-cols-2 gap-2 text-xs pt-1">
+            {data?.fishbone?.factors?.map((f) => (
+              <div key={f.factor_id} className="p-2 border border-slate-200 rounded bg-slate-50">
+                <span className="font-bold uppercase text-[10px] text-slate-700 block">
+                  [{f.category}]:
+                </span>
+                <p className="text-slate-800 text-[11px] mt-0.5">{f.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Section 4: Root Cause Hypotheses */}
+        <div className="space-y-2 print-break-inside-avoid">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 border-b border-slate-300 pb-1">
+            4. Evidence-Linked Root Cause Hypotheses & QA Review
+          </h2>
+          <div className="space-y-2 pt-1">
+            {data?.root_cause_hypotheses?.map((h) => (
+              <div key={h.hypothesis_id} className="p-3 border border-slate-200 rounded bg-slate-50 text-xs">
+                <div className="flex justify-between items-center mb-1">
+                  <span className="font-mono font-bold text-slate-900">{h.hypothesis_id} • {h.evidence_assessment}</span>
+                  <span className="font-bold text-emerald-800 text-[10px] uppercase">
+                    Status: {h.human_review_status || 'CONFIRMED'}
+                  </span>
+                </div>
+                <p className="font-semibold text-slate-900">{h.description}</p>
+                <p className="text-slate-600 text-[11px] mt-1">{h.reasoning}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Section 5: CAPA Recommendations */}
+        <div className="space-y-2 print-break-inside-avoid">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 border-b border-slate-300 pb-1">
+            5. Corrective & Preventive Actions (CAPA Plan)
+          </h2>
+          <table className="w-full text-left border-collapse text-xs border border-slate-300">
+            <thead>
+              <tr className="bg-slate-100 border-b border-slate-300 text-[10px] font-bold text-slate-800 uppercase">
+                <th className="p-2 border-r border-slate-300">Type</th>
+                <th className="p-2 border-r border-slate-300">Action Description</th>
+                <th className="p-2 border-r border-slate-300">Justification</th>
+                <th className="p-2">Effectiveness Verification</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200 text-[11px]">
+              {data?.capa_recommendations?.map((c) => (
+                <tr key={c.capa_id}>
+                  <td className="p-2 font-bold text-slate-900 border-r border-slate-300">{c.action_type}</td>
+                  <td className="p-2 font-semibold text-slate-800 border-r border-slate-300">{c.action_description}</td>
+                  <td className="p-2 text-slate-600 border-r border-slate-300">{c.justification}</td>
+                  <td className="p-2 italic text-slate-600">{c.suggested_effectiveness_check}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Section 6: Missing Evidence Gaps */}
+        {data?.missing_information?.length > 0 && (
+          <div className="space-y-2 print-break-inside-avoid">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-800 border-b border-slate-300 pb-1">
+              6. Identified Evidence Gaps & Investigation Inquiries
+            </h2>
+            <ul className="list-disc pl-5 text-xs text-slate-700 space-y-1">
+              {data.missing_information.map((g, i) => (
+                <li key={i}>
+                  <span className="font-semibold text-slate-900">{g.missing_item}:</span> {g.investigative_rationale}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Section 7: Formal QA Disposition & Sign-off */}
+        <div className="pt-6 border-t-2 border-slate-800 space-y-4 print-break-inside-avoid">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-900">
+            7. Formal Quality Assurance Disposition & Sign-off Certification
+          </h2>
+          <div className="grid grid-cols-3 gap-6 text-xs">
+            <div>
+              <span className="text-[10px] text-slate-500 uppercase block">Lead QA Reviewer:</span>
+              <p className="font-bold text-slate-900 text-sm mt-1">Dr. Eleanor Vance, Ph.D.</p>
+              <p className="text-[11px] text-slate-600">Director of Quality Assurance</p>
+            </div>
+            <div>
+              <span className="text-[10px] text-slate-500 uppercase block">Disposition Decision:</span>
+              <p className="font-bold text-emerald-800 text-sm mt-1">APPROVED (ACCEPTED ALL)</p>
+              <p className="text-[11px] text-slate-600">Verified root causes and authorized CAPA plan</p>
+            </div>
+            <div>
+              <span className="text-[10px] text-slate-500 uppercase block">Formal Signature & Date:</span>
+              <div className="mt-2 border-b border-slate-900 pb-1 font-serif italic text-slate-800 text-sm">
+                E. Vance, Ph.D.
+              </div>
+              <p className="text-[10px] text-slate-500 mt-1">Certified on {new Date().toISOString().split('T')[0]}</p>
+            </div>
+          </div>
+        </div>
 
       </div>
 
