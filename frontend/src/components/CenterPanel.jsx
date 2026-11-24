@@ -546,6 +546,15 @@ export default function CenterPanel() {
                       <p className="text-xs font-bold text-slate-900">{capa.action_description}</p>
                       <p className="text-xs text-slate-600"><span className="font-semibold text-slate-700">Justification:</span> {capa.justification}</p>
 
+                      <div className="flex flex-wrap gap-2 text-[11px] text-slate-500 pt-1">
+                        <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+                          <strong>Owner:</strong> {capa.assigned_owner || "Unassigned (Pending QA Lead Assignment)"}
+                        </span>
+                        <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+                          <strong>Deadline:</strong> {capa.target_completion_date || "Unassigned (Subject to Review)"}
+                        </span>
+                      </div>
+
                       <div className="bg-sky-50/60 p-2.5 rounded-lg border border-sky-100 text-xs text-sky-900 mt-2">
                         <span className="font-bold text-[10px] uppercase text-sky-800 block mb-0.5">
                           Suggested Effectiveness Verification Criteria:

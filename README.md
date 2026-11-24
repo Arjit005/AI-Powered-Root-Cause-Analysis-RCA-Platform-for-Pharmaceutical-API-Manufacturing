@@ -32,7 +32,7 @@ The project is configured out-of-the-box. Environment variables reside in `backe
 ```bash
 # Verify or edit backend/.env
 APP_MODE=normal
-DATABASE_URL=postgresql+psycopg2://neondb_owner:npg_dzlL2BjIZ7tD@ep-lucky-scene-bd4u2eh5-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require
+DATABASE_URL=postgresql+psycopg2://user:password@ep-example-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require
 GROQ_PRIMARY_MODEL=openai/gpt-oss-20b
 GROQ_FALLBACK_MODEL=openai/gpt-oss-120b
 ```

@@ -44,13 +44,20 @@ class Settings(BaseSettings):
     MAX_DOCUMENT_PAGES: int = 30
     MAX_CHUNKS_PER_DOCUMENT: int = 30
 
-    # CORS
+    # Exact CORS Allowed Origins (Production Cloudflare Pages + Local Dev)
     CORS_ORIGINS: List[str] = [
+        "https://pharma-rca-platform.pages.dev",
         "http://localhost:5173",
-        "http://localhost:3000",
         "http://127.0.0.1:5173",
+        "http://localhost:3000",
         "http://127.0.0.1:3000"
     ]
+
+    def get_cors_origins(self) -> List[str]:
+        """Returns normalized list of exact allowed origins without wildcard regex."""
+        if isinstance(self.CORS_ORIGINS, str):
+            return [orig.strip() for orig in self.CORS_ORIGINS.split(",") if orig.strip()]
+        return self.CORS_ORIGINS
 
     class Config:
         env_file = ".env"

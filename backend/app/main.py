@@ -21,14 +21,13 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
-# CORS configuration
+# CORS configuration - Exact production and development origins only
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
-    allow_origin_regex=r"https://.*\.pages\.dev|https://.*\.onrender\.com|http://localhost:\d+|http://127\.0\.0\.1:\d+",
+    allow_origins=settings.get_cors_origins(),
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "Accept", "X-Requested-With"],
 )
 
 # Register routes
@@ -44,6 +43,8 @@ async def startup_event():
         logger.info("Database tables initialized successfully.")
     except Exception as e:
         logger.warning(f"Database table initialization warning: {e}")
+    from backend.app.api.routes import reconcile_orphaned_analysis_runs
+    reconcile_orphaned_analysis_runs()
     db_res = check_db_connection()
     logger.info(f"Database status: {db_res}")
 

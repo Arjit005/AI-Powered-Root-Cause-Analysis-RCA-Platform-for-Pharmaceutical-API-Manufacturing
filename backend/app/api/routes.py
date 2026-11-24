@@ -329,6 +329,24 @@ def run_rca_workflow_async(run_id: str, inv_id: str, doc_id: str):
     finally:
         db.close()
 
+def reconcile_orphaned_analysis_runs():
+    """Identifies and marks any analysis runs left in PROCESSING status during unexpected process termination."""
+    from backend.app.database.session import SessionLocal
+    db = SessionLocal()
+    try:
+        orphaned = db.query(AnalysisRun).filter(AnalysisRun.status == "PROCESSING").all()
+        for r in orphaned:
+            r.status = "INTERRUPTED"
+            r.error_message = "Execution interrupted by server/container restart. Please re-trigger analysis."
+            r.completion_time = datetime.utcnow()
+        if orphaned:
+            db.commit()
+            logger.info(f"Reconciled {len(orphaned)} orphaned analysis run(s) left from prior server process.")
+    except Exception as e:
+        logger.warning(f"Error checking orphaned analysis runs: {e}")
+    finally:
+        db.close()
+
 @router.post("/api/investigations/{inv_id}/analysis-runs")
 def trigger_analysis(
     inv_id: str,

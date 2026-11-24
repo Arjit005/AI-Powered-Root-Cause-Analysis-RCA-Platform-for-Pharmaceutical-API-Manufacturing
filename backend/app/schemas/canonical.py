@@ -142,6 +142,8 @@ class CAPAAction(BaseModel):
     justification: str
     expected_outcome: str
     suggested_effectiveness_check: str
+    assigned_owner: Optional[str] = Field(default=None, description="Owner unassigned until explicitly assigned by QA lead")
+    target_completion_date: Optional[str] = Field(default=None, description="Deadline unassigned until confirmed by QA lead")
     review_status: HumanReviewStatus = HumanReviewStatus.PENDING_REVIEW
 
 class StructuredInvestigationOutput(BaseModel):

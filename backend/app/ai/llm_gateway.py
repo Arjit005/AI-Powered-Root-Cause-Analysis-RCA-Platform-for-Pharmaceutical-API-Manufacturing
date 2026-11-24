@@ -93,6 +93,23 @@ class LLMGatewayService:
             return content, None
         except Exception as e:
             err_msg = str(e)
+            if "429" in err_msg or "rate limit" in err_msg.lower():
+                logger.warning(f"Groq Rate Limit (429) encountered on '{model_id}'. Backing off 2.5s for TPM recovery...")
+                time.sleep(2.5)
+                try:
+                    retry_resp = client.chat.completions.create(
+                        model=model_id,
+                        messages=[
+                            {"role": "system", "content": system_prompt},
+                            {"role": "user", "content": user_prompt}
+                        ],
+                        response_format={"type": "json_object"},
+                        temperature=0.1,
+                        timeout=settings.LLM_TIMEOUT_SECONDS
+                    )
+                    return retry_resp.choices[0].message.content, None
+                except Exception as retry_err:
+                    err_msg = f"Groq 429 persisted after backoff: {retry_err}"
             logger.warning(f"Groq model '{model_id}' failed: {err_msg}")
             return None, err_msg
 

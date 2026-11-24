@@ -7,12 +7,15 @@ from sqlalchemy.orm import sessionmaker, declarative_base
 from backend.app.core.config import settings
 import logging
 
+import os
+
 logger = logging.getLogger(__name__)
 
 Base = declarative_base()
 
 def get_engine():
-    if settings.APP_MODE == "offline_demo":
+    db_url = settings.DATABASE_URL or os.getenv("DATABASE_URL") or os.getenv("NEON_POSTGREYSQL_DATABASE") or ""
+    if settings.APP_MODE == "offline_demo" or not db_url:
         logger.info(f"Initializing SQLite database for offline demo mode: {settings.OFFLINE_DEMO_DATABASE_URL}")
         return create_engine(
             settings.OFFLINE_DEMO_DATABASE_URL,
@@ -20,8 +23,12 @@ def get_engine():
         )
     else:
         logger.info("Initializing Neon PostgreSQL connection pool...")
+        if db_url.startswith("postgres://"):
+            db_url = db_url.replace("postgres://", "postgresql+psycopg2://", 1)
+        elif db_url.startswith("postgresql://") and not db_url.startswith("postgresql+psycopg2://"):
+            db_url = db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
         return create_engine(
-            settings.DATABASE_URL,
+            db_url,
             pool_pre_ping=True,
             pool_recycle=300
         )
