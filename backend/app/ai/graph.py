@@ -124,12 +124,36 @@ def node_capa_and_final_validation(state: RCAState) -> Dict[str, Any]:
             "progress_percentage": 90
         }
 
+    # Verify structural completeness of all core pharmaceutical analysis sections
+    whys = final_output.get("five_whys", [])
+    fishbone_factors = final_output.get("fishbone", {}).get("factors", [])
+    hypotheses = final_output.get("root_cause_hypotheses", [])
+    capas = final_output.get("capa_recommendations", [])
+
+    if not whys or not fishbone_factors or not hypotheses or not capas:
+        missing_sections = []
+        if not whys: missing_sections.append("Five Whys")
+        if not fishbone_factors: missing_sections.append("Fishbone (6Ms)")
+        if not hypotheses: missing_sections.append("Root Cause Hypotheses")
+        if not capas: missing_sections.append("CAPA Recommendations")
+        return {
+            "error": f"Incomplete analysis: sections missing or empty: {', '.join(missing_sections)}.",
+            "current_stage": "FAILED",
+            "progress_percentage": 90
+        }
+
     return {
         "current_stage": "COMPLETED",
         "progress_percentage": 100
     }
 
-# --- Build LangGraph Pipeline ---
+# --- Build LangGraph Pipeline with Strict Failure Routing ---
+
+def route_on_error(state: RCAState) -> str:
+    """Routes execution to END if any stage returned an error, preventing silent failures."""
+    if state.get("error") or state.get("current_stage") == "FAILED":
+        return "failed"
+    return "proceed"
 
 def build_rca_graph():
     builder = StateGraph(RCAState)
@@ -143,15 +167,33 @@ def build_rca_graph():
     builder.add_node("root_cause_analysis", node_root_cause_analysis)
     builder.add_node("capa_and_final_validation", node_capa_and_final_validation)
 
-    # Edge connections
+    # Edge connections with conditional failure handling
     builder.set_entry_point("document_ingestion")
     builder.add_edge("document_ingestion", "incident_extraction")
     builder.add_edge("incident_extraction", "schema_validation")
-    builder.add_edge("schema_validation", "evidence_assessment")
+    
+    builder.add_conditional_edges(
+        "schema_validation",
+        route_on_error,
+        {
+            "proceed": "evidence_assessment",
+            "failed": END
+        }
+    )
+    
     builder.add_edge("evidence_assessment", "missing_information_detection")
     builder.add_edge("missing_information_detection", "investigation_method_selection")
     builder.add_edge("investigation_method_selection", "root_cause_analysis")
-    builder.add_edge("root_cause_analysis", "capa_and_final_validation")
+    
+    builder.add_conditional_edges(
+        "root_cause_analysis",
+        route_on_error,
+        {
+            "proceed": "capa_and_final_validation",
+            "failed": END
+        }
+    )
+    
     builder.add_edge("capa_and_final_validation", END)
 
     return builder.compile()

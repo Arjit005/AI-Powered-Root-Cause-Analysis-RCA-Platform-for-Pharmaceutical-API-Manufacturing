@@ -14,7 +14,7 @@ import { setViewMode, setReviewModalOpen } from '../store/investigationSlice';
 
 export default function Navbar({ onNewInvestigation, onLoadDemoScenario }) {
   const dispatch = useDispatch();
-  const { llmStatus, viewMode, activeInvestigation } = useSelector((state) => state.investigation);
+  const { llmStatus, viewMode, activeInvestigation, currentRun } = useSelector((state) => state.investigation);
 
   return (
     <header className="bg-pharma-navy text-white border-b border-slate-700 shadow-sm sticky top-0 z-30">
@@ -51,8 +51,13 @@ export default function Navbar({ onNewInvestigation, onLoadDemoScenario }) {
             <Cpu className="h-3.5 w-3.5 text-sky-400" />
             <span className="text-slate-300 font-medium">Model:</span>
             <span className="text-sky-300 font-mono font-semibold">
-              {llmStatus?.configured_primary_model || 'openai/gpt-oss-20b'}
+              {currentRun?.model_id || llmStatus?.configured_primary_model || 'llama-3.3-70b-versatile'}
             </span>
+            {currentRun?.fallback_used && (
+              <span className="bg-amber-900/60 text-amber-300 border border-amber-700 px-1.5 py-0.5 rounded text-[10px] font-bold">
+                Fallback
+              </span>
+            )}
           </div>
           {llmStatus?.app_mode === 'offline_demo' && (
             <span className="bg-amber-900/60 text-amber-300 border border-amber-700 px-2 py-0.5 rounded text-[10px] font-bold">

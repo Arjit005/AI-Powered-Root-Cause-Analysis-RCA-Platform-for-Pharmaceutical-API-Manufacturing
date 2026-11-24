@@ -20,10 +20,10 @@ class Settings(BaseSettings):
     )
     OFFLINE_DEMO_DATABASE_URL: str = "sqlite:///./demo.sqlite3"
 
-    # AI Configuration (Groq)
+    # AI Configuration (Groq - Mandatory Primary per Challenge Spec)
     GROQ_API_KEY: Optional[str] = None
-    GROQ_PRIMARY_MODEL: str = "openai/gpt-oss-20b"
-    GROQ_FALLBACK_MODEL: str = "openai/gpt-oss-120b"
+    GROQ_PRIMARY_MODEL: str = "llama-3.3-70b-versatile"
+    GROQ_FALLBACK_MODEL: str = "llama-3.1-8b-instant"
     # Proven high-capability verified models on Groq for runtime capability negotiation:
     GROQ_VERIFIED_PRIMARY: str = "llama-3.3-70b-versatile"
     GROQ_VERIFIED_FALLBACK: str = "llama-3.1-8b-instant"
@@ -34,6 +34,12 @@ class Settings(BaseSettings):
     )
     OPENROUTER_FALLBACK_MODEL: str = "meta-llama/llama-3.3-70b-instruct:free"
     OPENROUTER_ALLOW_PAID_FALLBACK: bool = False
+
+    # AI Configuration (Google Gemini - Additional Multi-Provider Fallback)
+    GOOGLE_API_KEY: Optional[str] = Field(
+        default_factory=lambda: os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY")
+    )
+    GEMINI_FALLBACK_MODEL: str = "gemini-1.5-flash"
 
     # LLM Gateway Governance
     LLM_FALLBACK_ENABLED: bool = True

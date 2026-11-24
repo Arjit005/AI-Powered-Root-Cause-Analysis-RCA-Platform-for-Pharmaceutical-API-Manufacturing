@@ -142,22 +142,46 @@ export default function RightPanel() {
             </div>
           )}
 
-          {/* Polling Progress Bar */}
+          {/* Polling Progress Stepper & Bar */}
           {isAnalyzing && currentRun && (
-            <div className="p-3 bg-sky-50/60 rounded-xl border border-sky-200 space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-sky-900">
-                <span>{currentRun.current_stage || 'Processing...'}</span>
-                <span>{currentRun.progress_percentage || 15}%</span>
+            <div className="p-3.5 bg-sky-50/80 rounded-xl border border-sky-200 space-y-3 shadow-xs">
+              <div className="flex items-center justify-between text-xs font-semibold text-sky-950">
+                <span className="flex items-center space-x-1.5">
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-sky-600" />
+                  <span>{currentRun.current_stage || 'Processing Pipeline...'}</span>
+                </span>
+                <span className="font-mono text-sky-700">{currentRun.progress_percentage || 25}%</span>
               </div>
-              <div className="w-full bg-sky-200 rounded-full h-2 overflow-hidden">
+              <div className="w-full bg-sky-200/80 rounded-full h-2 overflow-hidden">
                 <div 
-                  className="bg-sky-600 h-2 rounded-full transition-all duration-500" 
-                  style={{ width: `${currentRun.progress_percentage || 15}%` }}
+                  className="bg-sky-600 h-2 rounded-full transition-all duration-500 ease-out" 
+                  style={{ width: `${Math.max(currentRun.progress_percentage || 20, 15)}%` }}
                 ></div>
               </div>
-              <p className="text-[10px] text-slate-500">
-                Orchestrating LangGraph nodes (Extraction ➡️ Evidence ➡️ 5 Whys ➡️ CAPA)
-              </p>
+              <div className="space-y-1.5 pt-1 border-t border-sky-100 text-[11px]">
+                <div className="flex items-center space-x-2 text-slate-700">
+                  <span className="text-emerald-600 font-bold">✓</span>
+                  <span>1. Ingesting Multi-Source Dossier</span>
+                </div>
+                <div className="flex items-center space-x-2 text-slate-700">
+                  <span className={currentRun.progress_percentage >= 35 ? "text-emerald-600 font-bold" : "text-sky-600 animate-pulse font-bold"}>
+                    {currentRun.progress_percentage >= 35 ? "✓" : "⟳"}
+                  </span>
+                  <span>2. Detecting 7 Evidence & Document Gaps</span>
+                </div>
+                <div className="flex items-center space-x-2 text-slate-700">
+                  <span className={currentRun.progress_percentage >= 70 ? "text-emerald-600 font-bold" : "text-slate-400 font-bold"}>
+                    {currentRun.progress_percentage >= 70 ? "✓" : "○"}
+                  </span>
+                  <span>3. Synthesizing 5 Whys & 6M Ishikawa Fishbone</span>
+                </div>
+                <div className="flex items-center space-x-2 text-slate-700">
+                  <span className={currentRun.progress_percentage >= 90 ? "text-emerald-600 font-bold" : "text-slate-400 font-bold"}>
+                    {currentRun.progress_percentage >= 90 ? "✓" : "○"}
+                  </span>
+                  <span>4. Evidence-Linked Hypotheses & CAPA</span>
+                </div>
+              </div>
             </div>
           )}
         </div>
