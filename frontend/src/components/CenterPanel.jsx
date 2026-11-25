@@ -270,44 +270,63 @@ export default function CenterPanel() {
                   />
                 </div>
                 <div>
-                  <label className="text-xs font-semibold text-slate-600">Manufacturing Stage</label>
+                  <label className="text-xs font-semibold text-slate-600 flex items-center space-x-1.5">
+                    <span>Manufacturing Stage</span>
+                    <Lock className="w-3 h-3 text-slate-400" title="AI-populated & locked" />
+                  </label>
                   <input
                     type="text"
+                    readOnly
+                    disabled
                     value={data?.incident?.manufacturing_stage || ''}
-                    onChange={(e) => handleFieldChange('incident.manufacturing_stage', e.target.value)}
-                    placeholder="e.g. Step 4: Final Reaction & Crystallization"
-                    className="w-full mt-1 text-xs p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 bg-white"
+                    placeholder="Populated automatically by AI..."
+                    className="w-full mt-1 text-xs p-2 border border-slate-200 rounded-lg bg-slate-100 text-slate-700 cursor-not-allowed select-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-600">Incident Description</label>
+                <label className="text-xs font-semibold text-slate-600 flex items-center space-x-1.5">
+                  <span>Incident Description</span>
+                  <Lock className="w-3 h-3 text-slate-400" title="AI-populated & locked" />
+                </label>
                 <textarea
                   rows={3}
+                  readOnly
+                  disabled
                   value={data?.incident?.incident_description || ''}
-                  onChange={(e) => handleFieldChange('incident.incident_description', e.target.value)}
-                  className="w-full mt-1 text-xs p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-sky-500 leading-relaxed"
+                  placeholder="Populated automatically by AI after investigation..."
+                  className="w-full mt-1 text-xs p-2.5 border border-slate-200 rounded-lg bg-slate-100 text-slate-700 leading-relaxed cursor-not-allowed select-none"
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                 <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
-                  <span className="text-[11px] font-bold text-slate-600 uppercase">Expected Result (Spec)</span>
+                  <span className="text-[11px] font-bold text-slate-600 uppercase flex items-center space-x-1.5">
+                    <span>Expected Result (Spec)</span>
+                    <Lock className="w-3 h-3 text-slate-400" title="AI-populated & locked" />
+                  </span>
                   <input
                     type="text"
+                    readOnly
+                    disabled
                     value={data?.incident?.expected_result || ''}
-                    onChange={(e) => handleFieldChange('incident.expected_result', e.target.value)}
-                    className="w-full mt-1 text-xs p-1.5 bg-white border border-slate-300 rounded font-mono"
+                    placeholder="AI-extracted..."
+                    className="w-full mt-1 text-xs p-1.5 bg-slate-100 border border-slate-200 rounded font-mono text-slate-700 cursor-not-allowed select-none"
                   />
                 </div>
                 <div className="bg-rose-50/50 p-3 rounded-lg border border-rose-200">
-                  <span className="text-[11px] font-bold text-rose-700 uppercase">Observed OOS Result</span>
+                  <span className="text-[11px] font-bold text-rose-700 uppercase flex items-center space-x-1.5">
+                    <span>Observed OOS Result</span>
+                    <Lock className="w-3 h-3 text-rose-400" title="AI-populated & locked" />
+                  </span>
                   <input
                     type="text"
+                    readOnly
+                    disabled
                     value={data?.incident?.observed_result || ''}
-                    onChange={(e) => handleFieldChange('incident.observed_result', e.target.value)}
-                    className="w-full mt-1 text-xs p-1.5 bg-white border border-rose-300 rounded font-mono text-rose-800 font-semibold"
+                    placeholder="AI-extracted..."
+                    className="w-full mt-1 text-xs p-1.5 bg-rose-100/60 border border-rose-200 rounded font-mono text-rose-800 font-semibold cursor-not-allowed select-none"
                   />
                 </div>
               </div>
