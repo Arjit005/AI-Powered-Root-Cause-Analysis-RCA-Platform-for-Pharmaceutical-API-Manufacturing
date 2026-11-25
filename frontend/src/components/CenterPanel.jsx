@@ -15,7 +15,8 @@ import {
   ChevronRight,
   Info,
   Printer,
-  Trash2
+  Trash2,
+  Lock
 } from 'lucide-react';
 import { 
   setActiveTab, 
