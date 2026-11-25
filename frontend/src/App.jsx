@@ -82,7 +82,10 @@ export default function App() {
       dispatch(setCurrentDocumentPages([]));
       dispatch(setViewMode('workspace'));
       setIsNewModalOpen(false);
-      refreshData();
+      // Update list in background without overwriting activeInvestigation with stale closure
+      api.get('/investigations').then((listRes) => {
+        dispatch(setInvestigationList(listRes.data));
+      }).catch(() => {});
     } catch (err) {
       console.error('Failed to create investigation:', err);
       setCreateError(err.response?.data?.detail || err.message || 'Failed to create investigation.');
