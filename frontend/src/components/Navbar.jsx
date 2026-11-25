@@ -43,21 +43,16 @@ export default function Navbar({ onNewInvestigation, onLoadDemoScenario }) {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
             </span>
-            <span className="text-slate-300 font-medium">DB:</span>
-            <span className="text-emerald-400 font-mono">Neon Postgres</span>
+            <span className="text-slate-300 font-medium">System:</span>
+            <span className="text-emerald-400 font-semibold">Online</span>
           </div>
           <span className="text-slate-600">|</span>
           <div className="flex items-center space-x-1.5">
             <Cpu className="h-3.5 w-3.5 text-sky-400" />
-            <span className="text-slate-300 font-medium">Model:</span>
-            <span className="text-sky-300 font-mono font-semibold">
-              {currentRun?.model_id || llmStatus?.configured_primary_model || 'llama-3.3-70b-versatile'}
+            <span className="text-slate-300 font-medium">AI Engine:</span>
+            <span className="text-sky-300 font-semibold">
+              {llmStatus?.app_mode === 'offline_demo' ? 'Offline Mode' : 'Ready'}
             </span>
-            {currentRun?.fallback_used && (
-              <span className="bg-amber-900/60 text-amber-300 border border-amber-700 px-1.5 py-0.5 rounded text-[10px] font-bold">
-                Fallback
-              </span>
-            )}
           </div>
           {llmStatus?.app_mode === 'offline_demo' && (
             <span className="bg-amber-900/60 text-amber-300 border border-amber-700 px-2 py-0.5 rounded text-[10px] font-bold">

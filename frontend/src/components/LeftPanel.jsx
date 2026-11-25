@@ -239,7 +239,7 @@ export default function LeftPanel() {
             <label className="border-2 border-dashed border-slate-300 hover:border-sky-500 rounded-lg p-3.5 flex flex-col items-center justify-center cursor-pointer bg-slate-50/50 hover:bg-sky-50/30 transition text-center">
               <UploadCloud className="w-6 h-6 text-sky-600 mb-1" />
               <span className="text-xs font-semibold text-slate-700">Attach PDF Document(s)</span>
-              <span className="text-[10px] text-slate-400 mt-0.5">Supports multi-file selection & sequential uploads (Max 25MB)</span>
+              <span className="text-[10px] text-slate-400 mt-0.5">Upload one or more PDF files (Max 25MB each)</span>
               <input 
                 type="file" 
                 multiple
@@ -264,7 +264,7 @@ export default function LeftPanel() {
               disabled={isUploading || !pastedText.trim()}
               className="w-full py-1.5 bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold rounded-lg transition disabled:opacity-50"
             >
-              {isUploading ? 'Ingesting Content...' : 'Attach Ingested Text'}
+              {isUploading ? 'Attaching Content...' : 'Attach Text'}
             </button>
           </div>
         )}
@@ -424,7 +424,7 @@ export default function LeftPanel() {
         ) : (
           <div className="h-64 flex flex-col items-center justify-center text-center text-slate-400">
             <FileCheck className="w-8 h-8 text-slate-300 mb-2" />
-            <p className="text-xs font-medium">No document ingested yet</p>
+            <p className="text-xs font-medium">No documents attached yet</p>
             <p className="text-[11px] text-slate-400 mt-1">Upload one or more PDFs or paste incident text above.</p>
           </div>
         )}
