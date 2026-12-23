@@ -1,79 +1,114 @@
 # Enterprise AI-Powered Root Cause Analysis (RCA) Platform
-## Pharmaceutical API Manufacturing — Quality Assurance Investigation Module
+### Pharmaceutical API Manufacturing - Quality Assurance Investigation Module
 
-An enterprise-grade, evidence-grounded AI Root Cause Analysis (RCA) and CAPA recommendation web application tailored for Active Pharmaceutical Ingredient (API) manufacturers in accordance with **ICH Q7**, **ICH Q9(R1)**, and **ICH Q10** guidelines.
+An evidence-grounded AI Root Cause Analysis (RCA) and CAPA recommendation platform tailored for Active Pharmaceutical Ingredient (API) manufacturers aligned with **ICH Q7**, **ICH Q9(R1)**, and **ICH Q10** guidelines.
 
 ---
 
-### Core Business Workflow
+## Key Highlights
+- **8-Node LangGraph Orchestration:** Stateful pipeline with conditional error routing, deterministic evidence-density scoring, GMP gap detection, and structural output validation.
+- **Multi-Document Dossier Ingestion:** Extracts and consolidates multi-page PDF evidence using PyMuPDF with two-tier hierarchical chunking and non-blocking OCR probing.
+- **LLM Gateway with Fallback & Offline Mode:** Groq primary (`openai/gpt-oss-20b`) + fallback (`openai/gpt-oss-120b`), plus a zero-connectivity `offline_demo` mode for instant evaluation without API keys.
+- **Human-in-the-Loop QA Safety:** AI-populated incident fields are locked for audit clarity, user edits are preserved across re-analysis runs, and CAPA items support explicit approve/reject/delete actions.
+- **Dual-Engine Persistence:** Neon Serverless PostgreSQL for production and SQLite (`sqlite:///./demo.sqlite3`) for offline local demos.
+- **Verified Quality:** 24/24 automated pytest checks passing across 5 test suites + GitHub Actions CI pipeline for backend tests and frontend production builds.
+
+---
+
+## LangGraph Workflow Architecture
+
+```mermaid
+flowchart LR
+    A["1. Document Ingestion"] --> B["2. Incident Extraction"]
+    B --> C["3. Schema Validation"]
+    C -->|Valid| D["4. Evidence Assessment"]
+    C -->|Error| X["END (FAILED)"]
+    D --> E["5. Missing Info Detection"]
+    E --> F["6. Method Selection"]
+    F --> G["7. Root Cause Analysis (LLM)"]
+    G -->|Valid| H["8. CAPA & Final Validation"]
+    G -->|Error| X
+    H --> Z["END (COMPLETED)"]
 ```
-[Dossier Ingestion] ➡️ [AI Document Extraction] ➡️ [Auto-Populated RCA Form] ➡️ [5 Whys & Fishbone] ➡️ [CAPA Formulation] ➡️ [QA Review & Sign-Off] ➡️ [PostgreSQL Persistence]
-```
 
 ---
 
-### Technology Stack
-- **Frontend**: React 18, Redux Toolkit, Tailwind CSS, Lucide Icons, Vite
-- **Backend API**: Python 3.13, FastAPI, Pydantic v2
-- **AI Orchestration**: LangGraph (10-Node State Machine)
-- **Primary LLM**: Groq (`openai/gpt-oss-20b` Primary, `openai/gpt-oss-120b` Fallback) with Dynamic Capability Probe and Cost Protection
-- **Document Processing**: PyMuPDF (fitz), Two-Tier Hierarchical Document Chunking (~4,000 tokens), Non-blocking Tesseract OCR Probe
-- **Database**: Dual-Engine via SQLAlchemy
-  - Normal Mode: **Neon Serverless PostgreSQL** (Verified & Active)
-  - Offline Demo Mode: **SQLite** (`sqlite:///./demo.sqlite3`)
-- **Testing**: Pytest automated suite (100% pass rate across 8 tests)
+## Technology Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 18, Redux Toolkit, Tailwind CSS, Lucide Icons, Vite |
+| **Backend API** | Python 3.13, FastAPI, Pydantic v2, Lifespan startup hooks |
+| **AI Orchestration** | LangGraph (8-Node State Machine with strict failure routing) |
+| **LLM Gateway** | Groq (`openai/gpt-oss-20b` Primary, `openai/gpt-oss-120b` Fallback) |
+| **Document Engine** | PyMuPDF (`fitz`), Hierarchical Chunking, Tesseract OCR Probe |
+| **Database** | SQLAlchemy + Alembic (Neon PostgreSQL / SQLite Demo Mode) |
+| **Testing & CI** | Pytest (24 tests across 5 files), GitHub Actions CI |
 
 ---
 
-### Quick Start Instructions
+## Quick Start
 
-#### 1. Environment Configuration
-The project is configured out-of-the-box. Environment variables reside in `backend/.env`.
-```bash
-# Verify or edit backend/.env
-APP_MODE=normal
-DATABASE_URL=postgresql+psycopg2://user:password@ep-example-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require
+### 1. Environment Configuration
+Copy `.env.example` to `.env` (or configure `backend/.env`):
+```env
+APP_MODE=offline_demo
+DATABASE_URL=sqlite:///./demo.sqlite3
 GROQ_PRIMARY_MODEL=openai/gpt-oss-20b
 GROQ_FALLBACK_MODEL=openai/gpt-oss-120b
 ```
+*(Set `APP_MODE=normal` and supply a PostgreSQL `DATABASE_URL` + Groq API key for live LLM execution.)*
 
-#### 2. Start Backend Server (FastAPI)
+### 2. Start Backend (FastAPI)
 ```bash
-# From workspace root
 python -m uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
-- API Documentation (Swagger): http://localhost:8000/docs
-- System Health Endpoint: http://localhost:8000/health
-- LLM Status Endpoint: http://localhost:8000/api/llm/status
+- Swagger UI: `http://localhost:8000/docs`
+- Health Check: `http://localhost:8000/health`
+- LLM Status: `http://localhost:8000/api/llm/status`
 
-#### 3. Start Frontend Dev Server (React)
+### 3. Start Frontend (React + Vite)
 ```bash
-# In a separate terminal
 cd frontend
+npm install
 npm run dev
 ```
-- Open application: http://localhost:5173
+- App URL: `http://localhost:5173`
 
 ---
 
-### Running Automated Tests
+## Automated Tests
+
 ```bash
-# Execute the full backend test suite
-python -m pytest backend/tests/test_rca_platform.py -v
+python -m pytest backend/tests/ -v
 ```
-All 8 integration and unit tests pass with zero errors, validating PDF extraction, chunking, schema conformance, LLM gateway, LangGraph execution, and database persistence.
+
+| Test Suite | Coverage |
+| :--- | :--- |
+| `test_rca_platform.py` | PDF extraction, OCR probe, chunking, canonical schema, LLM gateway, LangGraph pipeline, full API workflow |
+| `test_multi_document_dossier.py` | Multi-document attachment, preservation, and combined evidence extraction |
+| `test_offline_demo_audit.py` | Complete isolation of `offline_demo` mode from live external services |
+| `test_reanalysis_protection.py` | Preserves human QA edits across AI re-analysis runs |
+| `test_api_client_normalization.py` | Frontend API URL normalization and canonical endpoint routing |
 
 ---
 
-### Demonstration Scenarios
-1. **Primary Scenario (`API-X-014`)**:
-   - Out-of-Specification Impurity-D (0.28% vs limit <= 0.15%) during crystallization.
-   - Click the green **"Load Scenario (API-X-014)"** button in the navbar for a 1-click instant live demonstration.
-   - Inspect the 4-page synthetic PDF in `synthetic_data/API-X-014_OOS_Investigation_Dossier.pdf`.
-2. **Offline Demonstration Mode**:
-   - Set `APP_MODE=offline_demo` in `backend/.env` to demonstrate zero-connectivity offline execution using the built-in deterministic synthetic engine.
+## Built-In Demo Scenario (`API-X-014`)
+- **Scenario:** Out-of-Specification Impurity-D (`0.28%` vs limit `<= 0.15%`) during crystallization.
+- **1-Click Run:** Click **"Load Scenario (API-X-014)"** in the navbar.
+- **Sample Dossier:** `synthetic_data/API-X-014_OOS_Investigation_Dossier.pdf`.
 
 ---
 
-### Submission & Repository Governance
-In strict adherence to assignment terms, this repository must remain local and NOT be published to public GitHub or public repositories.
+## Documentation
+- [Architecture Overview](docs/ARCHITECTURE.md)
+- [Architecture Decisions](docs/ARCHITECTURE_DECISIONS.md)
+- [AI & Evidence Grounding](docs/AI_AND_EVIDENCE.md)
+- [Technical Walkthrough](docs/TECHNICAL_WALKTHROUGH.md)
+- [Demo Script](docs/DEMO_SCRIPT.md)
+- [Test & Deployment Guide](docs/TEST_AND_DEPLOYMENT.md)
+
+---
+
+## Repository Governance
+In adherence to assignment terms, this repository remains local and is not published to public GitHub repositories.

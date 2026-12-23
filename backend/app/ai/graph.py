@@ -1,6 +1,6 @@
 """
 LangGraph Controlled Investigation Workflow.
-10-Node State Machine for Pharmaceutical Root Cause Analysis.
+8-Node State Machine for Pharmaceutical Root Cause Analysis.
 """
 from typing import TypedDict, List, Dict, Any, Optional
 from langgraph.graph import StateGraph, END
@@ -75,24 +75,59 @@ def node_schema_validation(state: RCAState) -> Dict[str, Any]:
 
 def node_evidence_assessment(state: RCAState) -> Dict[str, Any]:
     logger.info("Executing Node 4: evidence_assessment")
+    facts_lower = state.get("consolidated_facts", "").lower()
+    signal_keywords = [
+        "batch", "lot", "impurity", "oos", "specification",
+        "temperature", "hplc", "chromatogram", "reactor", "calibration",
+        "deviation", "yield", "moisture", "ph", "crystallization",
+    ]
+    matched_signals = [kw for kw in signal_keywords if kw in facts_lower]
+    evidence_density = round(len(matched_signals) / len(signal_keywords), 2)
     return {
         "current_stage": "EVIDENCE_ASSESSED",
-        "progress_percentage": 50
+        "progress_percentage": 50,
+        "run_metadata": {
+            **state.get("run_metadata", {}),
+            "evidence_signals_found": matched_signals,
+            "evidence_density_score": evidence_density,
+        },
     }
 
 def node_missing_information_detection(state: RCAState) -> Dict[str, Any]:
     logger.info("Executing Node 5: missing_information_detection")
+    facts_lower = state.get("consolidated_facts", "").lower()
+    required_gmp_elements = {
+        "batch_reference": ["batch", "lot"],
+        "specification_limit": ["limit", "spec", "specification", "oos"],
+        "analytical_evidence": ["hplc", "assay", "chromatogram", "test", "result"],
+        "equipment_context": ["reactor", "equipment", "vessel", "instrument", "sensor"],
+    }
+    missing_elements = [
+        label for label, terms in required_gmp_elements.items()
+        if not any(term in facts_lower for term in terms)
+    ]
     return {
         "current_stage": "MISSING_INFO_DETECTED",
-        "progress_percentage": 60
+        "progress_percentage": 60,
+        "run_metadata": {
+            **state.get("run_metadata", {}),
+            "missing_gmp_elements": missing_elements,
+        },
     }
 
 def node_investigation_method_selection(state: RCAState) -> Dict[str, Any]:
     logger.info("Executing Node 6: investigation_method_selection")
-    # Both 5 Whys and Fishbone (6Ms) are required for comprehensive ICH Q7 investigations
+    # Both 5 Whys and Fishbone (6Ms) are required for comprehensive ICH Q7/Q9 investigations
+    methods = ["five_whys", "fishbone_6m"]
+    if state.get("run_metadata", {}).get("missing_gmp_elements"):
+        methods.append("gap_follow_up_checklist")
     return {
         "current_stage": "METHODS_SELECTED",
-        "progress_percentage": 70
+        "progress_percentage": 70,
+        "run_metadata": {
+            **state.get("run_metadata", {}),
+            "selected_methods": methods,
+        },
     }
 
 def node_root_cause_analysis(state: RCAState) -> Dict[str, Any]:
